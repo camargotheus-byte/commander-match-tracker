@@ -1,0 +1,369 @@
+import { tr } from '../../core/i18n/i18n.service.js';
+import { showToast } from '../../shared/components/toast.js';
+import {
+  lcUiState,
+  getLifeCounterState,
+  setLifePlayerCount,
+  setStartingLifeTotal,
+  setLayoutMode,
+  resetLifeGame,
+  setStartingPlayer,
+  randomizeStartingPlayer,
+  flipCoin,
+  rollDie,
+  renameLifePlayer,
+  adjustPlayerLife,
+  adjustPlayerPoison,
+  adjustCommanderDamage,
+  confirmPlayerDefeat,
+  declinePlayerDefeat,
+  toggleManualKO,
+  setMonarchPlayer,
+  setInitiativePlayer,
+  toggleCityBlessing,
+  cycleRingLevel,
+  toggleSettingFlag,
+  toggleDayNightState,
+  cycleGameTimerMinutes,
+  tickLifeTimers,
+  passTurn,
+  undoPassTurn,
+  buildMatchDraftFromLifeCounter
+} from './life-counter.service.js';
+
+let lcTimerIntervalId = null;
+
+export function syncLifeCounterTimers(isLifeTabActive, render) {
+  const lc = getLifeCounterState();
+  const shouldTick = Boolean(isLifeTabActive && !lc.timersPaused && (lc.turnTimerEnabled || lc.gameTimerEnabled));
+  if (shouldTick && !lcTimerIntervalId) {
+    lcTimerIntervalId = setInterval(() => {
+      if (tickLifeTimers() && typeof render === 'function') {
+        // Avoid interrupting active text typing inside the player sheet
+        const activeEl = document.activeElement;
+        if (activeEl && activeEl.id === 'lc-sheet-name-input') return;
+        render();
+      }
+    }, 1000);
+  } else if (!shouldTick && lcTimerIntervalId) {
+    clearInterval(lcTimerIntervalId);
+    lcTimerIntervalId = null;
+  }
+}
+
+export function closeLifeCounterOverlays() {
+  let closed = false;
+  if (lcUiState.pendingLossPlayerId) {
+    lcUiState.pendingLossPlayerId = null;
+    lcUiState.pendingLossReason = '';
+    closed = true;
+  }
+  if (lcUiState.activePlayerSheetId) {
+    lcUiState.activePlayerSheetId = null;
+    closed = true;
+  }
+  if (lcUiState.hubOpen) {
+    lcUiState.hubOpen = false;
+    lcUiState.hubSubView = 'main';
+    lcUiState.confirmReset = false;
+    closed = true;
+  }
+  return closed;
+}
+
+export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExitLifeCounter }) {
+  // "Você perdeu?" confirmation modal handlers
+  const confirmLossBtn = e.target.closest('#btn-lc-confirm-loss');
+  if (confirmLossBtn) {
+    confirmPlayerDefeat(confirmLossBtn.dataset.lcConfirmLoss, confirmLossBtn.dataset.lcConfirmReason);
+    lcUiState.activePlayerSheetId = null;
+    render();
+    return true;
+  }
+
+  const declineLossBtn = e.target.closest('#btn-lc-decline-loss');
+  if (declineLossBtn) {
+    const p = declinePlayerDefeat(declineLossBtn.dataset.lcDeclineLoss);
+    render();
+    if (p) showToast(tr(`🛡️ ${p.name} continua vivo no jogo!`, `🛡️ ${p.name} stays in the game!`));
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-dismiss-victory') || e.target.id === 'lc-victory-backdrop') {
+    lcUiState.victoryPromptDismissed = true;
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-reopen-victory')) {
+    lcUiState.victoryPromptDismissed = false;
+    render();
+    return true;
+  }
+
+  // Open / close Center Bilio Hub
+  if (e.target.closest('#btn-lc-open-hub')) {
+    lcUiState.hubOpen = true;
+    lcUiState.hubSubView = 'main';
+    lcUiState.activePlayerSheetId = null;
+    lcUiState.confirmReset = false;
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-close-hub') || e.target.id === 'lc-hub-backdrop') {
+    lcUiState.hubOpen = false;
+    lcUiState.hubSubView = 'main';
+    lcUiState.confirmReset = false;
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-exit-app')) {
+    lcUiState.hubOpen = false;
+    lcUiState.hubSubView = 'main';
+    lcUiState.activePlayerSheetId = null;
+    lcUiState.confirmReset = false;
+    if (typeof onExitLifeCounter === 'function') onExitLifeCounter();
+    return true;
+  }
+
+  const hubNav = e.target.closest('[data-lc-hub-view]');
+  if (hubNav) {
+    lcUiState.hubSubView = hubNav.dataset.lcHubView || 'main';
+    lcUiState.confirmReset = false;
+    render();
+    return true;
+  }
+
+  // Open / close Player Sheet (Commander Damage, Poison, Rename, K.O.)
+  const openSheet = e.target.closest('[data-lc-open-sheet]');
+  if (openSheet) {
+    lcUiState.activePlayerSheetId = openSheet.dataset.lcOpenSheet;
+    lcUiState.hubOpen = false;
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-close-sheet') || e.target.id === 'lc-player-sheet-backdrop') {
+    lcUiState.activePlayerSheetId = null;
+    render();
+    return true;
+  }
+
+  const saveSheetName = e.target.closest('[data-lc-save-sheet-name]');
+  if (saveSheetName) {
+    const pid = saveSheetName.dataset.lcSaveSheetName;
+    const inp = document.getElementById('lc-sheet-name-input');
+    if (inp) renameLifePlayer(pid, inp.value);
+    render();
+    showToast(tr('Nome atualizado!', 'Name updated!'));
+    return true;
+  }
+
+  // Pass / Undo Turn
+  if (e.target.closest('[data-lc-pass-turn]')) {
+    lcUiState.confirmReset = false;
+    const lc = passTurn();
+    const active = lc.players[lc.activePlayerIndex];
+    render();
+    if (active) {
+      showToast(tr(`Turno ${lc.turnNumber} · Vez de ${active.name}`, `Turn ${lc.turnNumber} · ${active.name}'s turn`));
+    }
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-undo-turn')) {
+    if (undoPassTurn()) render();
+    return true;
+  }
+
+  // Life adjustment (-1, +1, -5, +5)
+  const lifeBtn = e.target.closest('[data-lc-life-player]');
+  if (lifeBtn) {
+    lcUiState.confirmReset = false;
+    adjustPlayerLife(lifeBtn.dataset.lcLifePlayer, Number(lifeBtn.dataset.lcLifeDelta), {
+      onDeltaExpire: () => render()
+    });
+    render();
+    return true;
+  }
+
+  // Manual / Auto K.O. (Derrotado / Reviver)
+  const koBtn = e.target.closest('[data-lc-toggle-ko]');
+  if (koBtn) {
+    toggleManualKO(koBtn.dataset.lcToggleKo);
+    render();
+    return true;
+  }
+
+  // Individual Commander Damage
+  const cmdBtn = e.target.closest('[data-lc-cmd-target]');
+  if (cmdBtn) {
+    adjustCommanderDamage(
+      cmdBtn.dataset.lcCmdTarget,
+      cmdBtn.dataset.lcCmdSource,
+      Number(cmdBtn.dataset.lcCmdDelta),
+      { onDeltaExpire: () => render() }
+    );
+    render();
+    return true;
+  }
+
+  // Poison counter
+  const poisonBtn = e.target.closest('[data-lc-poison-player]');
+  if (poisonBtn) {
+    adjustPlayerPoison(poisonBtn.dataset.lcPoisonPlayer, Number(poisonBtn.dataset.lcPoisonDelta));
+    render();
+    return true;
+  }
+
+  // Table setup: player count, starting life, starting player, orientation
+  const countBtn = e.target.closest('[data-lc-set-count]');
+  if (countBtn) {
+    const n = Number(countBtn.dataset.lcSetCount);
+    setLifePlayerCount(n);
+    render();
+    showToast(tr(`Mesa configurada para ${n} jogadores`, `Table set to ${n} players`));
+    return true;
+  }
+
+  const initLifeBtn = e.target.closest('[data-lc-set-life]');
+  if (initLifeBtn) {
+    const v = Number(initLifeBtn.dataset.lcSetLife);
+    setStartingLifeTotal(v);
+    render();
+    showToast(tr(`Vida inicial definida para ${v}`, `Starting life set to ${v}`));
+    return true;
+  }
+
+  const starterBtn = e.target.closest('[data-lc-set-starter]');
+  if (starterBtn) {
+    const chosen = setStartingPlayer(Number(starterBtn.dataset.lcSetStarter), { syncActive: true });
+    render();
+    if (chosen) showToast(tr(`👑 ${chosen.name} começa jogando!`, `👑 ${chosen.name} goes first!`));
+    return true;
+  }
+
+  const layoutBtn = e.target.closest('[data-lc-layout]');
+  if (layoutBtn) {
+    setLayoutMode(layoutBtn.dataset.lcLayout);
+    render();
+    return true;
+  }
+
+  // Coin / Dice / Random Player (Screenshot 2)
+  if (e.target.closest('#btn-lc-flip-coin')) {
+    flipCoin();
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-random-player')) {
+    const chosen = randomizeStartingPlayer();
+    render();
+    if (chosen) showToast(tr(`🎲 ${chosen.name} começa jogando!`, `🎲 ${chosen.name} goes first!`));
+    return true;
+  }
+
+  const dieBtn = e.target.closest('[data-lc-roll-die]');
+  if (dieBtn) {
+    rollDie(Number(dieBtn.dataset.lcRollDie));
+    render();
+    return true;
+  }
+
+  // Emblems / Tokens (Screenshot 3)
+  const monarchBtn = e.target.closest('[data-lc-monarch]');
+  if (monarchBtn) {
+    setMonarchPlayer(monarchBtn.dataset.lcMonarch);
+    render();
+    return true;
+  }
+
+  const initBtn = e.target.closest('[data-lc-initiative]');
+  if (initBtn) {
+    setInitiativePlayer(initBtn.dataset.lcInitiative);
+    render();
+    return true;
+  }
+
+  const cityBtn = e.target.closest('[data-lc-city]');
+  if (cityBtn) {
+    toggleCityBlessing(cityBtn.dataset.lcCity);
+    render();
+    return true;
+  }
+
+  const ringBtn = e.target.closest('[data-lc-ring]');
+  if (ringBtn) {
+    cycleRingLevel(ringBtn.dataset.lcRing);
+    render();
+    return true;
+  }
+
+  // Settings Toggles & Day/Night & Timers (Screenshot 4)
+  const flagBtn = e.target.closest('[data-lc-toggle-flag]');
+  if (flagBtn) {
+    toggleSettingFlag(flagBtn.dataset.lcToggleFlag);
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-daynight')) {
+    toggleDayNightState();
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-cycle-game-mins')) {
+    cycleGameTimerMinutes();
+    render();
+    return true;
+  }
+
+  // Reset Game (2-click safety)
+  if (e.target.closest('#btn-lc-reset-ask')) {
+    lcUiState.confirmReset = true;
+    render();
+    return true;
+  }
+
+  if (e.target.closest('#btn-lc-reset-confirm')) {
+    resetLifeGame();
+    lcUiState.hubOpen = false;
+    lcUiState.hubSubView = 'main';
+    render();
+    showToast(tr('Partida reiniciada!', 'Game restarted!'));
+    return true;
+  }
+
+  // Finish & Report in Bilio
+  if (e.target.closest('#btn-lc-finish-report')) {
+    const draft = buildMatchDraftFromLifeCounter();
+    lcUiState.hubOpen = false;
+    lcUiState.hubSubView = 'main';
+    lcUiState.activePlayerSheetId = null;
+    if (typeof onFinishLifeToReport === 'function') onFinishLifeToReport(draft);
+    return true;
+  }
+
+  return false;
+}
+
+export function handleLifeCounterChange() {
+  return false;
+}
+
+export function handleLifeCounterKeydown(e, { render }) {
+  const inp = e.target && e.target.id === 'lc-sheet-name-input' ? e.target : null;
+  if (!inp) return false;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    renameLifePlayer(inp.dataset.lcSheetName, inp.value);
+    render();
+    showToast(tr('Nome atualizado!', 'Name updated!'));
+    return true;
+  }
+  return false;
+}
