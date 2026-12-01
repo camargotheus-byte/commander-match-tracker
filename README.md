@@ -87,6 +87,10 @@ python scripts/build-standalone.py dist/my-personal-tracker.html --seed path/to/
 
 ## Changelog
 
+### Version 2.4.0 (Scryfall Commander Art Backgrounds & Auto-Fill Match Report)
+- **Scryfall Card Art Backgrounds (`src/shared/utils/scryfall.service.js`, `src/features/life-counter/`):** Search and assign any Magic: The Gathering Commander (plus optional Partner / Background with 50/50 split artwork!) directly inside each player's tabletop sheet via live Scryfall autocomplete & `art_crop` lookup — complete with high-contrast scrims for readability and automatic OLED Battery Saver bypass.
+- **1-Tap Bilio Deck Quick-Pick & Full Auto-Fill Report:** Pick any of your saved Bilio decks right from your seat in 1 tap (auto-resolving partner commanders and Scryfall artwork), and when the match ends, **Report Match in Bilio** automatically pre-fills **your deck**, **every opponent's commander**, **player names**, **turn count**, **seat order**, and **outcome**!
+
 ### Version 2.3.3 (Unified Profile & Data Hub, Admin Feedback Inbox & Interactive KPI Buttons)
 - **Interactive Overview KPI Buttons (`src/features/overview/`):** Upgraded all 5 Overview KPI folder cards into accessible tactile `<button>` triggers with coherent navigation (**Matches** → History, **Win Rate** → Performance, **Best Streak** → smooth scroll + flash on Recent Form & Cumulative Curve, **Top Deck** → Deck X-Ray, **Biggest Rival** → Rival X-Ray).
 - **Custom Tabletop Seat Selector (`src/features/life-counter/`):** Added an interactive **My Table Seat** mini-map in `Hub → Setup` and a 1-tap **`I am seated here`** action in every Player Sheet so you can place yourself in any physical seat (2P/3P/4P) while keeping clockwise turn order and auto-filled match reporting accurate to your real seat.

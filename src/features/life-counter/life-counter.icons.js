@@ -54,8 +54,10 @@ const LC_ICON_PATHS = Object.freeze({
   heartLoss: '<path d="M12 19.6l-6.8-6.4a4.4 4.4 0 0 1 6.2-6.2l.6.6.6-.6a4.4 4.4 0 0 1 6.2 6.2L12 19.6z"/><path d="M12 8.2l-1.4 3 2.4 1.6-1.4 3"/>',
   // Layout / Tabletop Grid
   layout: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
-  // Spark / Revive
+  // Spark / Revive / Card / Search
   spark: '<path d="M12 3.2l2.1 6.7 6.7 2.1-6.7 2.1L12 20.8l-2.1-6.7-6.7-2.1 6.7-2.1z"/>',
+  card: '<rect x="4.5" y="2.8" width="15" height="18.4" rx="2.2"/><rect x="7.5" y="5.8" width="9" height="6.8" rx="1"/><line x1="7.5" y1="15.8" x2="16.5" y2="15.8"/><line x1="7.5" y1="18.4" x2="13.2" y2="18.4"/>',
+  search: '<circle cx="11" cy="11" r="6.8"/><line x1="16.2" y1="16.2" x2="20.5" y2="20.5"/>',
   // Undo / Reset / Arrows / Play / Pause / Check / Close
   undo: '<polyline points="9 7 4 12 9 17"/><path d="M4 12h10.5a4.5 4.5 0 0 1 0 9H12"/>',
   reset: '<polyline points="4 4 4 10 10 10"/><path d="M20 12a8 8 0 1 1-2.3-5.7L14 10"/>',

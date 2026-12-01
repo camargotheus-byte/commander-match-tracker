@@ -1,5 +1,8 @@
 import { tr } from '../../core/i18n/i18n.service.js';
 import { showToast } from '../../shared/components/toast.js';
+import { esc } from '../../shared/utils/formatters.js';
+import { getDeckCommanderInfo } from '../../shared/utils/deck-style.service.js';
+import { searchScryfallAutocomplete, fetchScryfallCardArt } from '../../shared/utils/scryfall.service.js';
 import {
   lcUiState,
   getLifeCounterState,
@@ -13,6 +16,8 @@ import {
   flipCoin,
   rollDie,
   renameLifePlayer,
+  setPlayerCommander,
+  clearPlayerCommander,
   adjustPlayerLife,
   adjustPlayerPoison,
   adjustCommanderDamage,
@@ -39,6 +44,86 @@ let lcFullscreenRequested = false;
 let lcLastTabActive = false;
 let lcAnchorAngle = null;
 let lcScreenListenersBound = false;
+let lcCmdSearchTimer = null;
+let lcCmdSearchSeq = 0;
+
+function lcRenderSuggestionsDom(playerId) {
+  const box = document.getElementById('lc-cmd-suggestions-box');
+  if (!box) return;
+  const list = Array.isArray(lcUiState.cmdSuggestions) ? lcUiState.cmdSuggestions : [];
+  if (!list.length) {
+    box.className = 'hidden';
+    box.innerHTML = '';
+    return;
+  }
+  box.className = 'space-y-1 max-h-36 overflow-y-auto scroll-thin';
+  box.innerHTML = list.map(name => `
+    <button type="button" data-lc-pick-card="${esc(name)}" data-lc-cmd-player="${esc(playerId)}"
+      class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#FCF8F0] hover:bg-[#F1D27A] border border-[#4E3626]/40 cursor-pointer truncate">
+      ${esc(name)}
+    </button>
+  `).join('');
+}
+
+async function lcApplyCardSelection(playerId, rawCardName, render) {
+  const clean = String(rawCardName || '').trim();
+  if (!clean || !playerId) return;
+  const slot = lcUiState.cmdSearchTarget === 'partner' ? 'partner' : 'commander';
+  lcUiState.cmdLoading = true;
+  lcUiState.cmdSuggestions = [];
+  render();
+
+  const res = await fetchScryfallCardArt(clean);
+  lcUiState.cmdLoading = false;
+  lcUiState.cmdSearchQuery = '';
+  const finalName = (res && res.name) ? res.name : clean;
+  const artUrl = (res && res.artUrl) ? res.artUrl : '';
+
+  if (slot === 'partner') {
+    setPlayerCommander(playerId, { partner: finalName, partnerArt: artUrl });
+  } else {
+    setPlayerCommander(playerId, { commander: finalName, commanderArt: artUrl, deckKey: '' });
+  }
+  render();
+
+  if (artUrl) {
+    showToast(tr(`Arte de ${finalName} aplicada!`, `${finalName} art applied!`));
+  } else {
+    showToast(tr(`Comandante ${finalName} definido (sem arte offline).`, `Commander ${finalName} saved (no offline art).`));
+  }
+}
+
+async function lcApplyBilioDeck(playerId, deckKey, render) {
+  const info = getDeckCommanderInfo(deckKey);
+  const c1 = (info && info.cmd1) ? info.cmd1 : deckKey;
+  const c2 = (info && info.partner && info.cmd2) ? info.cmd2 : '';
+  lcUiState.cmdLoading = true;
+  lcUiState.cmdSuggestions = [];
+  lcUiState.cmdSearchQuery = '';
+  setPlayerCommander(playerId, {
+    commander: c1,
+    partner: c2,
+    commanderArt: '',
+    partnerArt: '',
+    deckKey
+  });
+  render();
+
+  const [r1, r2] = await Promise.all([
+    fetchScryfallCardArt(c1),
+    c2 ? fetchScryfallCardArt(c2) : Promise.resolve(null)
+  ]);
+  lcUiState.cmdLoading = false;
+  setPlayerCommander(playerId, {
+    commander: (r1 && r1.name) ? r1.name : c1,
+    commanderArt: (r1 && r1.artUrl) ? r1.artUrl : '',
+    partner: c2 ? ((r2 && r2.name) ? r2.name : c2) : '',
+    partnerArt: (r2 && r2.artUrl) ? r2.artUrl : '',
+    deckKey
+  });
+  render();
+  showToast(tr(`Deck "${deckKey}" carregado na mesa!`, `Deck "${deckKey}" loaded on table!`));
+}
 
 function lcIsTouchDevice() {
   if (typeof window === 'undefined') return false;
@@ -187,7 +272,7 @@ export function syncLifeCounterTimers(isLifeTabActive, render) {
       if (tickLifeTimers() && typeof render === 'function') {
         // Avoid interrupting active text typing inside the player sheet
         const activeEl = document.activeElement;
-        if (activeEl && activeEl.id === 'lc-sheet-name-input') return;
+        if (activeEl && (activeEl.id === 'lc-sheet-name-input' || activeEl.id === 'lc-cmd-search-input')) return;
         render();
       }
     }, 1000);
@@ -282,18 +367,66 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
     return true;
   }
 
-  // Open / close Player Sheet (Commander Damage, Poison, Rename, K.O.)
+  // Open / close Player Sheet (Commander Damage, Poison, Rename, K.O., Commander Art)
   const openSheet = e.target.closest('[data-lc-open-sheet]');
   if (openSheet) {
     lcUiState.activePlayerSheetId = openSheet.dataset.lcOpenSheet;
     lcUiState.hubOpen = false;
+    lcUiState.cmdSearchTarget = 'commander';
+    lcUiState.cmdSearchQuery = '';
+    lcUiState.cmdSuggestions = [];
+    lcUiState.cmdLoading = false;
     render();
     return true;
   }
 
   if (e.target.closest('#btn-lc-close-sheet') || e.target.id === 'lc-player-sheet-backdrop') {
     lcUiState.activePlayerSheetId = null;
+    lcUiState.cmdSuggestions = [];
+    lcUiState.cmdSearchQuery = '';
     render();
+    return true;
+  }
+
+  const cmdSlotBtn = e.target.closest('[data-lc-cmd-slot]');
+  if (cmdSlotBtn) {
+    lcUiState.cmdSearchTarget = cmdSlotBtn.dataset.lcCmdSlot === 'partner' ? 'partner' : 'commander';
+    lcUiState.cmdSearchQuery = '';
+    lcUiState.cmdSuggestions = [];
+    render();
+    requestAnimationFrame(() => document.getElementById('lc-cmd-search-input')?.focus());
+    return true;
+  }
+
+  const pickCardBtn = e.target.closest('[data-lc-pick-card]');
+  if (pickCardBtn) {
+    lcApplyCardSelection(pickCardBtn.dataset.lcCmdPlayer, pickCardBtn.dataset.lcPickCard, render);
+    return true;
+  }
+
+  const applyCmdBtn = e.target.closest('#btn-lc-cmd-apply');
+  if (applyCmdBtn) {
+    const inp = document.getElementById('lc-cmd-search-input');
+    const q = inp ? inp.value : lcUiState.cmdSearchQuery;
+    if (String(q || '').trim()) {
+      lcApplyCardSelection(applyCmdBtn.dataset.lcCmdPlayer, q, render);
+    }
+    return true;
+  }
+
+  const pickDeckBtn = e.target.closest('[data-lc-pick-deck]');
+  if (pickDeckBtn) {
+    lcApplyBilioDeck(pickDeckBtn.dataset.lcCmdPlayer, pickDeckBtn.dataset.lcPickDeck, render);
+    return true;
+  }
+
+  const clearCmdBtn = e.target.closest('[data-lc-clear-cmd]');
+  if (clearCmdBtn) {
+    clearPlayerCommander(clearCmdBtn.dataset.lcClearCmd, clearCmdBtn.dataset.lcClearSlot || 'all');
+    lcUiState.cmdSuggestions = [];
+    lcUiState.cmdSearchQuery = '';
+    render();
+    showToast(tr('Comandante removido da mesa.', 'Commander cleared from seat.'));
     return true;
   }
 
@@ -508,18 +641,46 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
   return false;
 }
 
+export function handleLifeCounterInput(e) {
+  const inp = e.target && e.target.id === 'lc-cmd-search-input' ? e.target : null;
+  if (!inp) return false;
+  const pid = inp.dataset.lcCmdPlayer;
+  const val = String(inp.value || '');
+  lcUiState.cmdSearchQuery = val;
+  clearTimeout(lcCmdSearchTimer);
+  const trimmed = val.trim();
+  if (trimmed.length < 2) {
+    lcUiState.cmdSuggestions = [];
+    lcRenderSuggestionsDom(pid);
+    return true;
+  }
+  const seq = ++lcCmdSearchSeq;
+  lcCmdSearchTimer = setTimeout(async () => {
+    const list = await searchScryfallAutocomplete(trimmed, 7);
+    if (seq !== lcCmdSearchSeq) return;
+    lcUiState.cmdSuggestions = list;
+    lcRenderSuggestionsDom(pid);
+  }, 240);
+  return true;
+}
+
 export function handleLifeCounterChange() {
   return false;
 }
 
 export function handleLifeCounterKeydown(e, { render }) {
-  const inp = e.target && e.target.id === 'lc-sheet-name-input' ? e.target : null;
-  if (!inp) return false;
-  if (e.key === 'Enter') {
+  if (!e.target) return false;
+  if (e.target.id === 'lc-sheet-name-input' && e.key === 'Enter') {
     e.preventDefault();
-    renameLifePlayer(inp.dataset.lcSheetName, inp.value);
+    renameLifePlayer(e.target.dataset.lcSheetName, e.target.value);
     render();
     showToast(tr('Nome atualizado!', 'Name updated!'));
+    return true;
+  }
+  if (e.target.id === 'lc-cmd-search-input' && e.key === 'Enter') {
+    e.preventDefault();
+    const q = String(e.target.value || '').trim();
+    if (q) lcApplyCardSelection(e.target.dataset.lcCmdPlayer, q, render);
     return true;
   }
   return false;

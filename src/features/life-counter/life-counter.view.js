@@ -1,4 +1,7 @@
 import { tr } from '../../core/i18n/i18n.service.js';
+import { state } from '../../core/state/store.js';
+import { getMatches } from '../../core/data/matches.repository.js';
+import { getRegisteredDecks, deckDisplayName } from '../../shared/utils/deck-style.service.js';
 import { esc } from '../../shared/utils/formatters.js';
 import {
   LC_SEAT_ACCENTS,
@@ -6,6 +9,7 @@ import {
   getLifeCounterState,
   getMaxCommanderDamage,
   getCommanderDamageFrom,
+  getPlayerCommanderLabel,
   getLethalCondition,
   isPlayerEliminated,
   getEliminationReason,
@@ -14,6 +18,21 @@ import {
   formatClockSeconds
 } from './life-counter.service.js';
 import { lcIcon, lcDieSvg } from './life-counter.icons.js';
+
+function lcGetUserDeckChoices() {
+  const seen = new Map();
+  for (const m of getMatches()) {
+    if (m && m.deck && !m.borrowed) {
+      const k = m.deck.trim();
+      if (k && !seen.has(k.toLowerCase())) seen.set(k.toLowerCase(), k);
+    }
+  }
+  for (const dk of getRegisteredDecks(state.format || 'commander')) {
+    const k = String(dk || '').trim();
+    if (k && !seen.has(k.toLowerCase())) seen.set(k.toLowerCase(), k);
+  }
+  return Array.from(seen.values()).slice(0, 12);
+}
 
 function lcFormatGameTimerDisplay(lc) {
   if (lc.gameTimerMinutes <= 0) {
@@ -82,8 +101,13 @@ function lcRenderQuadrant(slot, lc) {
   const tileBg = isBattery
     ? (eliminated ? '#111010' : accent.darkBg)
     : (eliminated ? '#DED7CB' : accent.bg);
-  const textColor = isBattery ? '#F6F0E4' : '#4E3626';
-  const mutedColor = isBattery ? '#B5AC9B' : '#745A46';
+  const artUrls = !isBattery && !eliminated
+    ? [player.commanderArt, player.partnerArt].filter(Boolean)
+    : [];
+  const hasArt = artUrls.length > 0;
+  const cmdLabel = getPlayerCommanderLabel(player);
+  const textColor = (isBattery || hasArt) ? '#FCF8F0' : '#4E3626';
+  const mutedColor = hasArt ? '#F7EBD0' : (isBattery ? '#B5AC9B' : '#745A46');
 
   const elimLabel = elimReason === 'cmd'
     ? tr('21+ Dano Cmd', '21+ Cmd Dmg')
@@ -102,9 +126,15 @@ function lcRenderQuadrant(slot, lc) {
   ].filter(Boolean).join('');
 
   return `
-    <div class="lc-quadrant ${spanClass} ${isActive && !eliminated ? 'lc-active-seat' : ''}"
+    <div class="lc-quadrant ${spanClass} ${isActive && !eliminated ? 'lc-active-seat' : ''} ${hasArt ? 'lc-has-art' : ''}"
       style="background:${tileBg};color:${textColor};">
       <div class="lc-inner ${rotClass} p-2.5 sm:p-3">
+        ${hasArt ? `
+          <div class="lc-art-layer" aria-hidden="true">
+            ${artUrls.map(u => `<div class="lc-art-slice" style="background-image:url('${esc(u)}');"></div>`).join('')}
+          </div>
+          <div class="lc-art-scrim" aria-hidden="true"></div>
+        ` : ''}
         <!-- Top Utility Row: padded inward so center Hub button never overlaps corner badges -->
         <div class="flex items-center justify-between gap-1.5 z-20 relative ${rotClass === 'lc-rot-90' || rotClass === 'lc-rot-neg90' ? 'lc-rot-safe' : 'px-1'}">
           <div class="flex items-center gap-1 flex-wrap">
@@ -169,12 +199,19 @@ function lcRenderQuadrant(slot, lc) {
               ${player.life}
             </span>
             <button type="button" data-lc-open-sheet="${esc(player.id)}"
-              class="pointer-events-auto mt-1 px-2 py-0.5 rounded-md text-xs sm:text-sm font-black inline-flex items-center gap-1 max-w-full cursor-pointer hover:underline"
+              class="pointer-events-auto mt-1 px-2 py-0.5 rounded-md text-xs sm:text-sm font-black inline-flex items-center gap-1 max-w-full cursor-pointer hover:underline ${hasArt ? 'bg-[#1D1510]/65 border border-[#FCF8F0]/30' : ''}"
               style="color:${mutedColor};">
               <span class="px-1 rounded text-xs font-black" style="background:${accent.badge};color:${accent.badgeText};font-size:10px;">${orderPos}º</span>
-              ${isMe ? `<span class="px-1.5 py-0.2 rounded font-black inline-flex items-center gap-0.5 border border-[#4E3626] ${isBattery ? 'bg-[#F1D27A] text-[#4E3626]' : 'bg-[#4E3626] text-[#F1D27A]'}" style="font-size:10px;">${lcIcon('user', 10)}<span>${esc(tr('Você', 'You'))}</span></span>` : ''}
+              ${isMe ? `<span class="px-1.5 py-0.2 rounded font-black inline-flex items-center gap-0.5 border border-[#4E3626] ${isBattery || hasArt ? 'bg-[#F1D27A] text-[#4E3626]' : 'bg-[#4E3626] text-[#F1D27A]'}" style="font-size:10px;">${lcIcon('user', 10)}<span>${esc(tr('Você', 'You'))}</span></span>` : ''}
               ${isStarter ? lcIcon('crown', 13) : ''}
               <span class="truncate max-w-[110px]">${esc(player.name)}</span>
+            </button>
+            <button type="button" data-lc-open-sheet="${esc(player.id)}"
+              class="pointer-events-auto mt-0.5 px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1 max-w-[170px] cursor-pointer ${cmdLabel ? (hasArt ? 'bg-[#1D1510]/70 text-[#F1D27A] border border-[#F1D27A]/40' : 'bg-[#FCF8F0]/80 text-[#4E3626] border border-[#4E3626]/40') : 'opacity-65 hover:opacity-100'}"
+              style="font-size:10.5px;${!cmdLabel ? `color:${mutedColor};` : ''}"
+              title="${esc(cmdLabel ? cmdLabel : tr('Definir comandante e arte da carta', 'Set commander & card art'))}">
+              ${lcIcon('card', 11)}
+              <span class="truncate">${esc(cmdLabel || tr('+ Comandante', '+ Commander'))}</span>
             </button>
           </div>
 
@@ -267,6 +304,91 @@ function lcRenderPlayerSheet(lc) {
             </button>
           `}
         </div>
+
+        <!-- Commander / Card Art Picker (Scryfall + Bilio Decks -> Auto-fills Report!) -->
+        ${(() => {
+          const targetSlot = lcUiState.cmdSearchTarget === 'partner' ? 'partner' : 'commander';
+          const userDecks = lcGetUserDeckChoices();
+          const hasAnyCmd = Boolean(player.commander || player.partner);
+          const suggestions = Array.isArray(lcUiState.cmdSuggestions) ? lcUiState.cmdSuggestions : [];
+          return `
+            <div class="nb-subtle p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5">
+                  ${lcIcon('card', 14)}
+                  <span>${esc(tr('Comandante & Arte (Scryfall)', 'Commander & Art (Scryfall)'))}</span>
+                </span>
+                ${hasAnyCmd ? `
+                  <button type="button" data-lc-clear-cmd="${esc(player.id)}" data-lc-clear-slot="all"
+                    class="px-2 py-0.5 rounded text-xs font-extrabold border border-[#4E3626]/60 bg-[#FCF8F0] hover:bg-[#D7653A] hover:text-[#FCF8F0] cursor-pointer">
+                    ${esc(tr('Limpar', 'Clear'))}
+                  </button>
+                ` : ''}
+              </div>
+
+              ${hasAnyCmd ? `
+                <div class="flex items-center gap-2 p-2 rounded-xl bg-[#FCF8F0] border border-[#4E3626]/50">
+                  ${(player.commanderArt || player.partnerArt) ? `
+                    <div class="w-14 h-10 rounded-lg overflow-hidden border border-[#4E3626] shrink-0 flex">
+                      ${[player.commanderArt, player.partnerArt].filter(Boolean).map(u => `<div class="flex-1 h-full bg-cover bg-center" style="background-image:url('${esc(u)}');"></div>`).join('')}
+                    </div>
+                  ` : ''}
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-black truncate">${esc(player.commander || '—')}</div>
+                    ${player.partner ? `<div class="text-xs font-bold text-muted truncate">// ${esc(player.partner)}</div>` : ''}
+                    <div class="text-[10px] font-bold text-muted">${esc(tr('Será preenchido automaticamente no Reportar Partida', 'Auto-fills Match Report when the game ends'))}</div>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-lc-cmd-slot="commander"
+                  class="nb-pill py-1 px-2 text-xs ${targetSlot === 'commander' ? 'nb-pill-active' : ''}">
+                  ${esc(tr('1º Comandante', 'Main Commander'))}
+                </button>
+                <button type="button" data-lc-cmd-slot="partner"
+                  class="nb-pill py-1 px-2 text-xs ${targetSlot === 'partner' ? 'nb-pill-active' : ''}">
+                  ${esc(tr('+ Partner / Fundo', '+ Partner / Background'))}
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <input id="lc-cmd-search-input" data-lc-cmd-player="${esc(player.id)}" type="text" maxlength="80"
+                  value="${esc(lcUiState.cmdSearchQuery)}"
+                  placeholder="${esc(targetSlot === 'partner' ? tr('Buscar Partner no Scryfall...', 'Search Partner on Scryfall...') : tr('Buscar comandante ou carta (ex.: Atraxa, Frodo)...', 'Search commander or card (e.g. Atraxa, Frodo)...'))}"
+                  class="flex-1 px-2.5 py-1.5 text-xs font-bold bg-[#FCF8F0]" autocomplete="off" />
+                <button type="button" id="btn-lc-cmd-apply" data-lc-cmd-player="${esc(player.id)}" ${lcUiState.cmdLoading ? 'disabled' : ''}
+                  class="nb-btn nb-btn-yellow px-2.5 py-1.5 text-xs inline-flex items-center gap-1 shrink-0">
+                  ${lcIcon('search', 12)}
+                  <span>${esc(lcUiState.cmdLoading ? tr('...', '...') : tr('Definir', 'Set'))}</span>
+                </button>
+              </div>
+
+              <div id="lc-cmd-suggestions-box" class="${suggestions.length ? 'space-y-1 max-h-36 overflow-y-auto scroll-thin' : 'hidden'}">
+                ${suggestions.map(name => `
+                  <button type="button" data-lc-pick-card="${esc(name)}" data-lc-cmd-player="${esc(player.id)}"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#FCF8F0] hover:bg-[#F1D27A] border border-[#4E3626]/40 cursor-pointer truncate">
+                    ${esc(name)}
+                  </button>
+                `).join('')}
+              </div>
+
+              ${isMe && userDecks.length ? `
+                <div class="space-y-1 pt-1 border-t border-[#DCCBAE]">
+                  <div class="text-[10px] font-black uppercase tracking-wider text-muted">${esc(tr('Atalho: Meus Decks do Bilio', 'Quick Pick: My Bilio Decks'))}</div>
+                  <div class="flex flex-wrap gap-1">
+                    ${userDecks.map(dk => `
+                      <button type="button" data-lc-pick-deck="${esc(dk)}" data-lc-cmd-player="${esc(player.id)}"
+                        class="nb-pill px-2 py-0.5 text-xs ${player.deckKey === dk ? 'nb-pill-active' : ''}">
+                        ${esc(deckDisplayName(dk))}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        })()}
 
         <!-- Poison Counter (when enabled) -->
         ${lc.poisonEnabled ? `

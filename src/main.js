@@ -24,6 +24,7 @@ import { handleOpponentsClick, handleOpponentsInput } from './features/opponents
 import { handleHistoryClick, handleHistoryInput } from './features/history/history.handlers.js';
 import {
   handleLifeCounterClick,
+  handleLifeCounterInput,
   handleLifeCounterChange,
   handleLifeCounterKeydown,
   syncLifeCounterTimers,
@@ -127,7 +128,12 @@ function onExitLifeCounter() {
 }
 
 function onFinishLifeToReport(draft) {
+  let hasDeck = false;
   if (draft && typeof draft === 'object') {
+    if (draft.deck) {
+      state.report.deck = draft.deck;
+      hasDeck = true;
+    }
     state.report.res = draft.res || 'V';
     state.report.ordem = draft.ordem || '';
     state.report.turns = draft.turns || '';
@@ -137,7 +143,9 @@ function onFinishLifeToReport(draft) {
   }
   state.tab = 'report';
   render();
-  showToast(tr('Dados da mesa preenchidos em + Reportar! Escolha seu deck e salve.', 'Table data pre-filled in + Report! Pick your deck and save.'));
+  showToast(hasDeck
+    ? tr('Mesa, seu deck e comandantes preenchidos em + Reportar! Confira e salve.', 'Table, your deck, and commanders pre-filled in + Report! Review and save.')
+    : tr('Dados da mesa preenchidos em + Reportar! Escolha seu deck e salve.', 'Table data pre-filled in + Report! Pick your deck and save.'));
 }
 
 const ctx = { render, onDataChange, scrollToSection, onFinishLifeToReport, onExitLifeCounter };
@@ -185,6 +193,7 @@ document.addEventListener('click', e => {
 
 document.addEventListener('input', e => {
   if (handleFeedbackInput(e)) return;
+  if (handleLifeCounterInput(e)) return;
   if (e.target.id === 'quick-search') { state.quickSearch = e.target.value; render('quick-search'); return; }
   if (handleDecksInput(e, ctx)) return;
   if (handleOpponentsInput(e, ctx)) return;

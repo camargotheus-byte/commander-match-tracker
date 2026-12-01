@@ -85,6 +85,7 @@ commander-match-tracker/
     │   └── utils/
     │       ├── deck-style.service.js           # Favorites, custom deck icon/color styles & deck metadata (commander, partner, colors, decklist URL)
     │       ├── formatters.js                   # HTML escaping, percentages, turns, BR/EN date formatting, URL sanitization & Scryfall links
+    │       ├── scryfall.service.js             # Lightweight client-side Scryfall API client (autocomplete + cached art_crop lookup with offline fallback)
     │       └── stats.utils.js                  # Pure analytics math (calcStats, calcTurnStats, wilsonScore, groupDecks, groupPlayers, groupEnemyCmds)
     │
     └── features/                               # Self-contained vertical slices — one folder per main tab/section

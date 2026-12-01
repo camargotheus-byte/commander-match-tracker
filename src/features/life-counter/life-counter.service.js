@@ -48,7 +48,12 @@ function lcMakePlayers(count, startingLife, existing = []) {
       confirmedReason: '',
       ignoreElimination: false,
       cityBlessing: false,
-      ringLevel: 0
+      ringLevel: 0,
+      commander: prev && typeof prev.commander === 'string' ? prev.commander.trim().slice(0, 80) : '',
+      partner: prev && typeof prev.partner === 'string' ? prev.partner.trim().slice(0, 80) : '',
+      commanderArt: prev && typeof prev.commanderArt === 'string' && prev.commanderArt.startsWith('https://') ? prev.commanderArt : '',
+      partnerArt: prev && typeof prev.partnerArt === 'string' && prev.partnerArt.startsWith('https://') ? prev.partnerArt : '',
+      deckKey: prev && typeof prev.deckKey === 'string' ? prev.deckKey.trim().slice(0, 100) : ''
     });
   }
   return list;
@@ -83,7 +88,12 @@ function lcNormalizeState(raw) {
       confirmedReason: prev && typeof prev.confirmedReason === 'string' ? prev.confirmedReason : '',
       ignoreElimination: Boolean(prev && prev.ignoreElimination),
       cityBlessing: Boolean(prev && prev.cityBlessing),
-      ringLevel: prev && Number.isFinite(Number(prev.ringLevel)) ? Math.max(0, Math.min(4, Math.floor(Number(prev.ringLevel)))) : 0
+      ringLevel: prev && Number.isFinite(Number(prev.ringLevel)) ? Math.max(0, Math.min(4, Math.floor(Number(prev.ringLevel)))) : 0,
+      commander: prev && typeof prev.commander === 'string' ? prev.commander.trim().slice(0, 80) : '',
+      partner: prev && typeof prev.partner === 'string' ? prev.partner.trim().slice(0, 80) : '',
+      commanderArt: prev && typeof prev.commanderArt === 'string' && prev.commanderArt.startsWith('https://') ? prev.commanderArt : '',
+      partnerArt: prev && typeof prev.partnerArt === 'string' && prev.partnerArt.startsWith('https://') ? prev.partnerArt : '',
+      deckKey: prev && typeof prev.deckKey === 'string' ? prev.deckKey.trim().slice(0, 100) : ''
     });
   }
   const startingPlayerIndex = raw && Number.isInteger(Number(raw.startingPlayerIndex))
@@ -151,6 +161,10 @@ export const lcUiState = {
   victoryPromptDismissed: false,
   confirmReset: false,
   counterRotateDeg: 0, // 0 | -90 | 90 | 180 — cancels OS auto-rotation when lockRotation is enabled
+  cmdSearchTarget: 'commander', // 'commander' | 'partner'
+  cmdSearchQuery: '',
+  cmdSuggestions: [],
+  cmdLoading: false,
   lastToolResult: null, // { type, labelPt, labelEn, value, playerIdx? }
   deltas: {} // { [playerId]: { amount, timerId } }
 };
@@ -400,6 +414,12 @@ export function setMySeatIndex(index) {
     const tmpName = prev.name;
     prev.name = next.name;
     next.name = tmpName;
+    const fields = ['commander', 'partner', 'commanderArt', 'partnerArt', 'deckKey'];
+    for (const f of fields) {
+      const tmp = prev[f];
+      prev[f] = next[f];
+      next[f] = tmp;
+    }
   }
   lcState.mySeatIndex = safeIdx;
   if (next) {
@@ -472,6 +492,47 @@ export function renameLifePlayer(playerId, nextName) {
   if (!p) return null;
   const clean = String(nextName || '').trim().slice(0, 24);
   p.name = clean || `Jogador ${p.seat + 1}`;
+  lcPersist();
+  return p;
+}
+
+export function getPlayerCommanderLabel(player) {
+  if (!player) return '';
+  const c1 = String(player.commander || '').trim();
+  const c2 = String(player.partner || '').trim();
+  if (c1 && c2) return `${c1} // ${c2}`;
+  return c1 || c2 || '';
+}
+
+export function setPlayerCommander(playerId, { commander, partner, commanderArt, partnerArt, deckKey } = {}) {
+  const p = lcState.players.find(x => x.id === playerId);
+  if (!p) return null;
+  if (typeof commander === 'string') p.commander = commander.trim().slice(0, 80);
+  if (typeof partner === 'string') p.partner = partner.trim().slice(0, 80);
+  if (typeof commanderArt === 'string') p.commanderArt = commanderArt.startsWith('https://') ? commanderArt : '';
+  if (typeof partnerArt === 'string') p.partnerArt = partnerArt.startsWith('https://') ? partnerArt : '';
+  if (typeof deckKey === 'string') p.deckKey = deckKey.trim().slice(0, 100);
+  const lbl = getPlayerCommanderLabel(p);
+  if (lbl) {
+    lcPushLog(`${p.name}: comandante ${lbl}`, `${p.name}: commander ${lbl}`, 'card');
+  }
+  lcPersist();
+  return p;
+}
+
+export function clearPlayerCommander(playerId, slot = 'all') {
+  const p = lcState.players.find(x => x.id === playerId);
+  if (!p) return null;
+  if (slot === 'partner') {
+    p.partner = '';
+    p.partnerArt = '';
+  } else {
+    p.commander = '';
+    p.commanderArt = '';
+    p.partner = '';
+    p.partnerArt = '';
+    p.deckKey = '';
+  }
   lcPersist();
   return p;
 }
@@ -727,11 +788,12 @@ export function buildMatchDraftFromLifeCounter() {
   const ordemMap = { 1: '1º a jogar', 2: '2º a jogar', 3: '3º a jogar', 4: '4º a jogar' };
 
   return {
+    deck: mySeat.deckKey || getPlayerCommanderLabel(mySeat) || '',
     res,
     ordem: ordemMap[orderPos] || '',
     turns: lcState.turnNumber > 1 ? String(lcState.turnNumber) : '',
     opponents: others.map(p => ({
-      cmd: '',
+      cmd: getPlayerCommanderLabel(p) || '',
       player: /^Jogador \d+$|^Player \d+$/i.test(p.name) ? '' : p.name,
       winner: Boolean(soleWinner && soleWinner.id === p.id)
     }))
