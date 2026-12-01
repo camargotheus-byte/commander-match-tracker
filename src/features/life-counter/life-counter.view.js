@@ -70,6 +70,7 @@ function lcRenderQuadrant(slot, lc) {
   const accent = LC_SEAT_ACCENTS[player.seat % LC_SEAT_ACCENTS.length];
   const isActive = lc.activePlayerIndex === player.seat;
   const isStarter = lc.startingPlayerIndex === player.seat;
+  const isMe = lc.mySeatIndex === player.seat;
   const orderPos = getTurnOrderPosition(player.seat);
   const eliminated = isPlayerEliminated(player);
   const elimReason = getEliminationReason(player);
@@ -171,6 +172,7 @@ function lcRenderQuadrant(slot, lc) {
               class="pointer-events-auto mt-1 px-2 py-0.5 rounded-md text-xs sm:text-sm font-black inline-flex items-center gap-1 max-w-full cursor-pointer hover:underline"
               style="color:${mutedColor};">
               <span class="px-1 rounded text-xs font-black" style="background:${accent.badge};color:${accent.badgeText};font-size:10px;">${orderPos}º</span>
+              ${isMe ? `<span class="px-1.5 py-0.2 rounded font-black inline-flex items-center gap-0.5 border border-[#4E3626] ${isBattery ? 'bg-[#F1D27A] text-[#4E3626]' : 'bg-[#4E3626] text-[#F1D27A]'}" style="font-size:10px;">${lcIcon('user', 10)}<span>${esc(tr('Você', 'You'))}</span></span>` : ''}
               ${isStarter ? lcIcon('crown', 13) : ''}
               <span class="truncate max-w-[110px]">${esc(player.name)}</span>
             </button>
@@ -220,6 +222,7 @@ function lcRenderPlayerSheet(lc) {
   const accent = LC_SEAT_ACCENTS[player.seat % LC_SEAT_ACCENTS.length];
   const eliminated = isPlayerEliminated(player);
   const isStarter = lc.startingPlayerIndex === player.seat;
+  const isMe = lc.mySeatIndex === player.seat;
   const opponents = lc.players.filter(o => o.id !== player.id);
   const cmdRows = opponents.concat([player]);
 
@@ -253,6 +256,16 @@ function lcRenderPlayerSheet(lc) {
               ${eliminated ? `${lcIcon('reset', 13)}<span>${esc(tr('Reviver Jogador', 'Revive Player'))}</span>` : `${lcIcon('skull', 13)}<span>${esc(tr('Marcar K.O.', 'Mark K.O.'))}</span>`}
             </button>
           </div>
+          ${isMe ? `
+            <div class="px-3 py-1.5 rounded-xl bg-[#F1D27A]/60 border-[1.5px] border-[#4E3626] text-xs font-black inline-flex items-center justify-center gap-1.5 w-full">
+              ${lcIcon('user', 13)}<span>${esc(tr('Você está sentado nesta posição', 'You are seated here'))}</span>
+            </div>
+          ` : `
+            <button type="button" data-lc-set-my-seat="${player.seat}"
+              class="nb-btn w-full py-1.5 px-3 text-xs inline-flex items-center justify-center gap-1.5">
+              ${lcIcon('user', 13)}<span>${esc(tr('Estou sentado aqui (Mover minha posição)', 'I am seated here (Move my seat)'))}</span>
+            </button>
+          `}
         </div>
 
         <!-- Poison Counter (when enabled) -->
@@ -446,6 +459,13 @@ function lcRenderHubTokensView(lc) {
 }
 
 function lcRenderHubSetupView(lc) {
+  const seatSlots = lcGetSeatSlots(lc);
+  const slotLabels = lc.playerCount === 2
+    ? [tr('Topo', 'Top'), tr('Base', 'Bottom')]
+    : (lc.playerCount === 3
+      ? [tr('Sup. Esq.', 'Top Left'), tr('Sup. Dir.', 'Top Right'), tr('Base', 'Bottom')]
+      : [tr('Sup. Esq.', 'Top Left'), tr('Sup. Dir.', 'Top Right'), tr('Inf. Esq.', 'Bottom Left'), tr('Inf. Dir.', 'Bottom Right')]);
+
   return `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
@@ -473,6 +493,31 @@ function lcRenderHubSetupView(lc) {
             <button type="button" data-lc-set-life="${val}"
               class="nb-btn ${lc.startingLife === val ? 'nb-btn-yellow' : ''} py-2 text-sm tabular-nums inline-flex items-center justify-center gap-1">${val} ${lcIcon('heart', 13)}</button>
           `).join('')}
+        </div>
+      </div>
+
+      <!-- Interactive Tabletop Seat Map (Move "You" to any physical quadrant!) -->
+      <div class="nb-subtle p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-black uppercase tracking-wider text-muted inline-flex items-center gap-1">${lcIcon('user', 13)}<span>${esc(tr('Minha Posição na Mesa', 'My Table Seat'))}</span></span>
+          <span class="text-xs font-semibold text-muted">${esc(tr('Toque onde você está', 'Tap your seat'))}</span>
+        </div>
+        <div class="grid ${lc.playerCount === 2 ? 'grid-cols-1' : 'grid-cols-2'} gap-2">
+          ${seatSlots.map((slot, i) => {
+            const p = slot.player;
+            const isMe = lc.mySeatIndex === p.seat;
+            const spanCls = slot.spanClass === 'lc-span-2' ? 'col-span-2' : '';
+            return `
+              <button type="button" data-lc-set-my-seat="${p.seat}"
+                class="nb-btn ${isMe ? 'nb-btn-yellow' : ''} ${spanCls} p-2 text-left flex items-center justify-between gap-1.5">
+                <span class="min-w-0">
+                  <span class="block text-[10px] font-black uppercase tracking-wider opacity-75">${esc(slotLabels[i] || '')}</span>
+                  <span class="block text-xs font-black truncate">${esc(p.name)}</span>
+                </span>
+                ${isMe ? `<span class="px-1.5 py-0.5 rounded bg-[#4E3626] text-[#F1D27A] text-[10px] font-black shrink-0 inline-flex items-center gap-0.5">${lcIcon('user', 10)}<span>${esc(tr('Você', 'You'))}</span></span>` : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
       </div>
 

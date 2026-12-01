@@ -7,6 +7,7 @@ import {
   setStartingLifeTotal,
   setLayoutMode,
   resetLifeGame,
+  setMySeatIndex,
   setStartingPlayer,
   randomizeStartingPlayer,
   flipCoin,
@@ -234,6 +235,17 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
     setStartingLifeTotal(v);
     render();
     showToast(tr(`Vida inicial definida para ${v}`, `Starting life set to ${v}`));
+    return true;
+  }
+
+  const mySeatBtn = e.target.closest('[data-lc-set-my-seat]');
+  if (mySeatBtn) {
+    const moved = setMySeatIndex(Number(mySeatBtn.dataset.lcSetMySeat));
+    if (lcUiState.activePlayerSheetId && moved) {
+      lcUiState.activePlayerSheetId = moved.id;
+    }
+    render();
+    if (moved) showToast(tr(`Posição atualizada: você está em ${moved.name}!`, `Seat updated: you are at ${moved.name}!`));
     return true;
   }
 

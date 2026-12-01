@@ -89,6 +89,9 @@ function lcNormalizeState(raw) {
   const startingPlayerIndex = raw && Number.isInteger(Number(raw.startingPlayerIndex))
     ? Math.max(0, Math.min(count - 1, Number(raw.startingPlayerIndex)))
     : 0;
+  const mySeatIndex = raw && Number.isInteger(Number(raw.mySeatIndex))
+    ? Math.max(0, Math.min(count - 1, Number(raw.mySeatIndex)))
+    : 0;
   const activePlayerIndex = raw && Number.isInteger(Number(raw.activePlayerIndex))
     ? Math.max(0, Math.min(count - 1, Number(raw.activePlayerIndex)))
     : startingPlayerIndex;
@@ -105,6 +108,7 @@ function lcNormalizeState(raw) {
   return {
     playerCount: count,
     startingLife,
+    mySeatIndex,
     startingPlayerIndex,
     activePlayerIndex,
     turnNumber,
@@ -280,6 +284,7 @@ export function setLifePlayerCount(nextCount) {
   if (safeCount === lcState.playerCount) return lcState;
   lcState.playerCount = safeCount;
   lcState.players = lcMakePlayers(safeCount, lcState.startingLife, lcState.players);
+  lcState.mySeatIndex = Math.min(lcState.mySeatIndex, safeCount - 1);
   lcState.startingPlayerIndex = Math.min(lcState.startingPlayerIndex, safeCount - 1);
   lcState.activePlayerIndex = lcState.startingPlayerIndex;
   lcState.turnNumber = 1;
@@ -378,6 +383,27 @@ export function resetLifeGame() {
   lcUiState.deltas = {};
   lcPersist();
   return lcState;
+}
+
+export function setMySeatIndex(index) {
+  const safeIdx = Math.max(0, Math.min(lcState.playerCount - 1, Number(index) || 0));
+  const prevIdx = Math.max(0, Math.min(lcState.playerCount - 1, Number(lcState.mySeatIndex) || 0));
+  if (safeIdx === prevIdx) return lcState.players[safeIdx] || null;
+  const prev = lcState.players[prevIdx];
+  const next = lcState.players[safeIdx];
+  const profileName = (state.playerName || '').trim().toLowerCase();
+  const nextAlreadyProfile = Boolean(profileName && next && next.name.trim().toLowerCase() === profileName);
+  if (prev && next && !nextAlreadyProfile) {
+    const tmpName = prev.name;
+    prev.name = next.name;
+    next.name = tmpName;
+  }
+  lcState.mySeatIndex = safeIdx;
+  if (next) {
+    lcPushLog(`${next.name} movido para a posição ${safeIdx + 1} da mesa`, `${next.name} moved to table seat ${safeIdx + 1}`, 'user');
+  }
+  lcPersist();
+  return next || null;
 }
 
 export function setStartingPlayer(index, { syncActive = true } = {}) {
@@ -683,15 +709,16 @@ export function undoPassTurn() {
 }
 
 export function buildMatchDraftFromLifeCounter() {
-  const seat1 = lcState.players[0];
-  const others = lcState.players.slice(1);
+  const myIdx = Math.max(0, Math.min(lcState.playerCount - 1, Number(lcState.mySeatIndex) || 0));
+  const mySeat = lcState.players[myIdx] || lcState.players[0];
+  const others = lcState.players.filter((_, idx) => idx !== myIdx);
   const alive = lcState.players.filter(p => !isPlayerEliminated(p));
-  const seat1Alive = !isPlayerEliminated(seat1);
+  const mySeatAlive = !isPlayerEliminated(mySeat);
   const soleWinner = alive.length === 1 ? alive[0] : null;
   const res = soleWinner
-    ? (soleWinner.id === seat1.id ? 'V' : 'D')
-    : (seat1Alive ? 'V' : 'D');
-  const orderPos = getTurnOrderPosition(0);
+    ? (soleWinner.id === mySeat.id ? 'V' : 'D')
+    : (mySeatAlive ? 'V' : 'D');
+  const orderPos = getTurnOrderPosition(myIdx);
   const ordemMap = { 1: '1º a jogar', 2: '2º a jogar', 3: '3º a jogar', 4: '4º a jogar' };
 
   return {
