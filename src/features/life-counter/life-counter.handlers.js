@@ -33,9 +33,71 @@ import {
 } from './life-counter.service.js';
 
 let lcTimerIntervalId = null;
+let lcWakeLockSentinel = null;
+let lcOrientationLocked = false;
+let lcLastTabActive = false;
+let lcVisibilityBound = false;
+
+async function lcApplyOrientationLock(shouldLock) {
+  if (typeof screen === 'undefined' || !screen.orientation) return;
+  try {
+    if (shouldLock) {
+      if (!lcOrientationLocked && typeof screen.orientation.lock === 'function') {
+        await screen.orientation.lock('portrait-primary');
+        lcOrientationLocked = true;
+      }
+    } else if (lcOrientationLocked && typeof screen.orientation.unlock === 'function') {
+      screen.orientation.unlock();
+      lcOrientationLocked = false;
+    }
+  } catch (_) {
+    // Gracefully ignored on browsers without orientation-lock permission (e.g., iOS Safari / desktop)
+    lcOrientationLocked = false;
+  }
+}
+
+async function lcApplyWakeLock(shouldKeepAwake) {
+  if (typeof navigator === 'undefined' || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+  try {
+    if (shouldKeepAwake) {
+      if (!lcWakeLockSentinel && document.visibilityState === 'visible') {
+        const sentinel = await navigator.wakeLock.request('screen');
+        lcWakeLockSentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (lcWakeLockSentinel === sentinel) lcWakeLockSentinel = null;
+        });
+      }
+    } else if (lcWakeLockSentinel) {
+      const prev = lcWakeLockSentinel;
+      lcWakeLockSentinel = null;
+      await prev.release();
+    }
+  } catch (_) {
+    lcWakeLockSentinel = null;
+  }
+}
+
+function lcSyncScreenLocks(isLifeTabActive) {
+  const lc = getLifeCounterState();
+  lcLastTabActive = Boolean(isLifeTabActive);
+  lcApplyOrientationLock(Boolean(isLifeTabActive && lc.lockRotation));
+  lcApplyWakeLock(Boolean(isLifeTabActive && lc.keepScreenAwake));
+
+  if (!lcVisibilityBound && typeof document !== 'undefined') {
+    lcVisibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && lcLastTabActive) {
+        const cur = getLifeCounterState();
+        lcApplyOrientationLock(Boolean(cur.lockRotation));
+        lcApplyWakeLock(Boolean(cur.keepScreenAwake));
+      }
+    });
+  }
+}
 
 export function syncLifeCounterTimers(isLifeTabActive, render) {
   const lc = getLifeCounterState();
+  lcSyncScreenLocks(isLifeTabActive);
   const shouldTick = Boolean(isLifeTabActive && !lc.timersPaused && (lc.turnTimerEnabled || lc.gameTimerEnabled));
   if (shouldTick && !lcTimerIntervalId) {
     lcTimerIntervalId = setInterval(() => {

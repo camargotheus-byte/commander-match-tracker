@@ -227,7 +227,7 @@ function lcRenderPlayerSheet(lc) {
   const cmdRows = opponents.concat([player]);
 
   return `
-    <div id="lc-player-sheet-backdrop" class="fixed inset-0 z-[90] bg-[#241610]/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="lc-player-sheet-backdrop" class="absolute inset-0 z-[90] bg-[#241610]/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div class="nb-card w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-thin p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#4E3626]">
           <div class="flex items-center gap-2 min-w-0">
@@ -644,9 +644,11 @@ function lcRenderCenterHubModal(lc) {
         </div>
       </div>
 
-      <!-- Battery Settings -->
+      <!-- Screen & Battery Settings -->
       <div class="space-y-2">
-        <div class="text-xs font-black uppercase tracking-wider text-muted">${esc(tr('Bateria', 'Battery Settings'))}</div>
+        <div class="text-xs font-black uppercase tracking-wider text-muted">${esc(tr('Tela & Bateria', 'Screen & Battery'))}</div>
+        ${renderToggleRow('lockRotation', 'screenLock', esc(tr('Travar Rotação da Tela', 'Lock Screen Rotation')))}
+        ${renderToggleRow('keepScreenAwake', 'screenAwake', esc(tr('Manter Tela Acesa', 'Keep Screen Awake')))}
         ${renderToggleRow('batterySaver', 'battery', esc(tr('Modo Economia de Bateria (OLED)', 'Battery Saving Mode (OLED)')))}
       </div>
 
@@ -684,7 +686,7 @@ function lcRenderCenterHubModal(lc) {
   }
 
   return `
-    <div id="lc-hub-backdrop" class="fixed inset-0 z-[85] bg-[#241610]/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="lc-hub-backdrop" class="absolute inset-0 z-[85] bg-[#241610]/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div class="nb-card w-full max-w-md max-h-[92dvh] overflow-y-auto scroll-thin p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#4E3626]">
           <button type="button" id="btn-lc-exit-app" class="nb-btn nb-btn-yellow px-2.5 py-1 text-xs inline-flex items-center gap-1">
@@ -700,7 +702,7 @@ function lcRenderCenterHubModal(lc) {
   `;
 }
 
-function lcRenderLossConfirmModal(lc) {
+function lcRenderLossConfirmModal(lc, slots = []) {
   const pid = lcUiState.pendingLossPlayerId;
   if (!pid) return '';
   const player = lc.players.find(p => p.id === pid);
@@ -712,9 +714,17 @@ function lcRenderLossConfirmModal(lc) {
       ? tr('Atingiu 10+ marcadores de veneno', 'Reached 10+ poison counters')
       : tr(`Está com ${player.life} de vida`, `Reached ${player.life} life`));
 
+  const slot = slots.find(s => s && s.player && s.player.id === player.id);
+  const rotClass = slot ? slot.rotClass : '';
+  const modalRotClass = rotClass === 'lc-rot-90'
+    ? 'lc-modal-rot-90'
+    : (rotClass === 'lc-rot-neg90'
+      ? 'lc-modal-rot-neg90'
+      : (rotClass === 'lc-rot-180' ? 'lc-modal-rot-180' : ''));
+
   return `
-    <div id="lc-loss-backdrop" class="fixed inset-0 z-[95] bg-[#241610]/75 flex items-center justify-center p-4">
-      <div class="nb-card w-full max-w-sm p-5 text-center space-y-4">
+    <div id="lc-loss-backdrop" class="lc-loss-backdrop bg-[#241610]/75">
+      <div class="nb-card w-full max-w-sm p-5 text-center space-y-4 ${modalRotClass}" data-lc-loss-rot="${esc(rotClass || '0')}">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#F1D27A] border-2 border-[#4E3626]">
           ${lcIcon('alert', 14)}
           <span>${esc(reasonText)}</span>
@@ -747,7 +757,7 @@ function lcRenderVictoryReportModal(lc) {
   const winner = getSoleSurvivor();
   if (!winner || lcUiState.victoryPromptDismissed || lcUiState.hubOpen || lcUiState.pendingLossPlayerId) return '';
   return `
-    <div id="lc-victory-backdrop" class="fixed inset-0 z-[92] bg-[#241610]/75 flex items-center justify-center p-4">
+    <div id="lc-victory-backdrop" class="absolute inset-0 z-[92] bg-[#241610]/75 flex items-center justify-center p-4">
       <div class="nb-card w-full max-w-sm p-5 text-center space-y-4">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#C8CF7A] text-[#263117] border-2 border-[#4E3626]">
           ${lcIcon('trophy', 14)}
@@ -792,26 +802,26 @@ export function renderLifeCounter() {
   const soleWinner = getSoleSurvivor();
 
   return `
-    <div id="lc-fullscreen-root" class="lc-fullscreen ${gridClass} ${lc.batterySaver ? 'lc-battery' : ''}">
+    <div id="lc-fullscreen-root" class="lc-fullscreen ${gridClass} ${lc.batterySaver ? 'lc-battery' : ''} ${lc.lockRotation ? 'lc-lock-portrait' : ''}">
       ${slots.map(slot => lcRenderQuadrant(slot, lc)).join('')}
 
       <!-- Center Seam Floating Status Pills (Day/Night left of Hub, Game Timer / Report right of Hub — zero badge overlap!) -->
       ${lc.dayNightEnabled ? `
         <button type="button" id="btn-lc-daynight"
-          style="position:fixed;top:50%;left:calc(50% - 74px);transform:translate(-50%,-50%);z-index:74;"
+          style="position:absolute;top:50%;left:calc(50% - 74px);transform:translate(-50%,-50%);z-index:74;"
           class="px-2.5 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer inline-flex items-center gap-1 ${lc.dayNightState === 'night' ? 'bg-[#2B2738] text-[#F1D27A]' : 'bg-[#F1D27A] text-[#4E3626]'}">
           ${lc.dayNightState === 'night' ? `${lcIcon('moon', 13)}<span>${esc(tr('Noite', 'Night'))}</span>` : `${lcIcon('sun', 13)}<span>${esc(tr('Dia', 'Day'))}</span>`}
         </button>
       ` : ''}
       ${soleWinner && lcUiState.victoryPromptDismissed ? `
         <button type="button" id="btn-lc-reopen-victory"
-          style="position:fixed;top:50%;left:calc(50% + 92px);transform:translate(-50%,-50%);z-index:74;"
+          style="position:absolute;top:50%;left:calc(50% + 92px);transform:translate(-50%,-50%);z-index:74;"
           class="px-3 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] bg-[#C8CF7A] text-[#263117] cursor-pointer inline-flex items-center gap-1">
           ${lcIcon('trophy', 13)}<span>${esc(tr('Reportar', 'Report'))}</span>
         </button>
       ` : (lc.gameTimerEnabled ? `
         <button type="button" id="btn-lc-open-hub"
-          style="position:fixed;top:50%;left:calc(50% + 78px);transform:translate(-50%,-50%);z-index:74;"
+          style="position:absolute;top:50%;left:calc(50% + 78px);transform:translate(-50%,-50%);z-index:74;"
           class="px-2.5 py-1 rounded-full text-xs font-mono font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer inline-flex items-center gap-1 ${lc.batterySaver ? 'bg-[#1B1917] text-[#F1D27A]' : 'bg-[#FCF8F0] text-[#4E3626]'}">
           ${lcIcon('hourglass', 13)}<span>${lcFormatGameTimerDisplay(lc)}</span>
         </button>
@@ -830,7 +840,7 @@ export function renderLifeCounter() {
 
       ${lcRenderCenterHubModal(lc)}
       ${lcRenderPlayerSheet(lc)}
-      ${lcRenderLossConfirmModal(lc)}
+      ${lcRenderLossConfirmModal(lc, slots)}
       ${lcRenderVictoryReportModal(lc)}
     </div>
   `;

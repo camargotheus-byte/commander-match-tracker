@@ -311,6 +311,44 @@ body[data-theme] .hover\:bg-\[\#F1D27A\]:hover { background-color: var(--t-accen
 .lc-fullscreen.lc-battery {
   background-color: #080808;
 }
+/* Mobile landscape fallback: keeps the tabletop locked in portrait orientation
+   even on browsers (such as iOS Safari) that ignore screen.orientation.lock() */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  .lc-fullscreen.lc-lock-portrait {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(-90deg);
+    transform-origin: center center;
+  }
+}
+.lc-loss-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.lc-modal-rot-90 {
+  transform: rotate(90deg);
+  width: min(350px, calc(100cqh - 36px));
+  max-height: calc(100cqw - 28px);
+  overflow-y: auto;
+}
+.lc-modal-rot-neg90 {
+  transform: rotate(-90deg);
+  width: min(350px, calc(100cqh - 36px));
+  max-height: calc(100cqw - 28px);
+  overflow-y: auto;
+}
+.lc-modal-rot-180 {
+  transform: rotate(180deg);
+}
 .lc-grid-2 {
   grid-template-columns: 1fr;
   grid-template-rows: 1fr 1fr;
@@ -382,7 +420,7 @@ body[data-theme] .hover\:bg-\[\#F1D27A\]:hover { background-color: var(--t-accen
   font-variant-numeric: tabular-nums;
 }
 .lc-center-hub-btn {
-  position: fixed;
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);

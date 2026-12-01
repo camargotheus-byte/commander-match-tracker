@@ -37,8 +37,10 @@ const LC_ICON_PATHS = Object.freeze({
   sun: '<circle cx="12" cy="12" r="4.2"/><line x1="12" y1="3" x2="12" y2="5.2"/><line x1="12" y1="18.8" x2="12" y2="21"/><line x1="3" y1="12" x2="5.2" y2="12"/><line x1="18.8" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="7.2" y2="7.2"/><line x1="16.8" y1="16.8" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="16.8" y2="7.2"/><line x1="7.2" y1="16.8" x2="5.6" y2="18.4"/>',
   // Night (Crescent Moon)
   moon: '<path d="M19.2 14.8A7.6 7.6 0 0 1 9.2 4.8a7.8 7.8 0 1 0 10 10z"/>',
-  // Battery Saving Mode
+  // Battery Saving Mode & Screen Controls
   battery: '<rect x="3.2" y="7" width="15.2" height="10" rx="2.2"/><line x1="21" y1="10.2" x2="21" y2="13.8"/><polyline points="11.4 9.5 9.6 12.2 12.2 12.2 10.4 14.8"/>',
+  screenLock: '<rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><rect x="9.2" y="11" width="5.6" height="4.4" rx="1"/><path d="M10.4 11V9.4a1.6 1.6 0 0 1 3.2 0V11"/>',
+  screenAwake: '<circle cx="12" cy="10.2" r="4.5"/><path d="M9.6 14.5v2.2a1.2 1.2 0 0 0 1.2 1.2h2.4a1.2 1.2 0 0 0 1.2-1.2v-2.2"/><line x1="10" y1="20.5" x2="14" y2="20.5"/><line x1="12" y1="2.8" x2="12" y2="4"/>',
   // Stopwatch (Turn Timer)
   stopwatch: '<circle cx="12" cy="13.2" r="7"/><line x1="9.5" y1="3.5" x2="14.5" y2="3.5"/><line x1="12" y1="3.5" x2="12" y2="6.2"/><polyline points="12 10 12 13.4 14.8 14.8"/>',
   // Hourglass (Game Timer)

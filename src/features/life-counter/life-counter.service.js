@@ -121,6 +121,8 @@ function lcNormalizeState(raw) {
     dayNightEnabled: Boolean(raw && raw.dayNightEnabled),
     dayNightState: raw && raw.dayNightState === 'night' ? 'night' : 'day',
     batterySaver: Boolean(raw && raw.batterySaver),
+    lockRotation: raw && typeof raw.lockRotation === 'boolean' ? raw.lockRotation : true,
+    keepScreenAwake: raw && typeof raw.keepScreenAwake === 'boolean' ? raw.keepScreenAwake : true,
     // Timers (Screenshot 4)
     turnTimerEnabled: Boolean(raw && raw.turnTimerEnabled),
     turnElapsedSec: raw && Number.isFinite(Number(raw.turnElapsedSec)) ? Math.max(0, Math.floor(Number(raw.turnElapsedSec))) : 0,
@@ -609,6 +611,8 @@ export function toggleSettingFlag(flag) {
     'poisonEnabled',
     'dayNightEnabled',
     'batterySaver',
+    'lockRotation',
+    'keepScreenAwake',
     'turnTimerEnabled',
     'gameTimerEnabled',
     'timersPaused'
