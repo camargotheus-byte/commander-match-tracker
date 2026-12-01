@@ -69,7 +69,8 @@ commander-match-tracker/
     ├── shared/                                 # Reusable UI primitives, static catalogs & pure utilities shared across 2+ features
     │   ├── components/
     │   │   ├── badges.view.js                  # Dynamic deck badge evaluator & renderer (CLASSIC, ON FIRE, UNDEFEATED, TOP, BORROWED, HONORABLE)
-    │   │   ├── data-hub-modal.view.js          # Personal Data Hub modal: Export/Import .json backup, Auto-Save file link & seed restore
+    │   │   ├── data-hub-modal.view.js          # Unified Profile & Data Hub modal: Google Cloud Sync, Backup/Export/Import, Auto-Save & Admin-only Feedback Inbox
+    │   │   ├── feedback-modal.view.js          # In-app Feedback & Bug Report modal: Firestore submission, auto tech context & copy fallback
     │   │   ├── deck-folder-card.view.js        # Reusable Pop-Folder deck card (used by Overview & Decks)
     │   │   ├── empty-state.view.js             # Empty profile onboarding card, empty favorites & empty filter views
     │   │   ├── filters-bar.view.js             # Quick search, favorites toggle, structured filter drawer & active filter chips
@@ -89,8 +90,8 @@ commander-match-tracker/
     └── features/                               # Self-contained vertical slices — one folder per main tab/section
         ├── overview/
         │   ├── overview.service.js             # Monthly volume/WR series & cumulative WR series builders
-        │   ├── overview.view.js                # 5 KPI folder cards, top decks grid, monthly chart, pod breakdown, cumulative curve & turn pace
-        │   └── overview.handlers.js            # Month click filter, pod-size click filter & quick tab jumps
+        │   ├── overview.view.js                # 5 interactive KPI folder buttons, top decks grid, monthly chart, pod breakdown, cumulative curve & turn pace
+        │   └── overview.handlers.js            # KPI button navigation, month click filter, pod-size click filter & quick tab jumps
         │
         ├── decks/
         │   ├── decks.service.js                # Filtering, Wilson/WR/volume sorting & Honorable Mentions (<5 games) split
@@ -114,8 +115,9 @@ commander-match-tracker/
         │   └── history.handlers.js             # History search, result pills, inline edit/delete CRUD & CSV export click handler
         │
         ├── life-counter/
-        │   ├── life-counter.service.js         # Full-screen tabletop engine (2/3/4P, 20/30/40 life, K.O. state, turns, individual cmd damage, poison, dice/coin, emblems, timers, game log)
-        │   ├── life-counter.view.js            # Full-screen rotated tabletop quadrants (cqw/cqh), center Bilio Hub (☰), Coin/Dice, Tokens/Emblems & upright Player Sheet
+        │   ├── life-counter.icons.js           # Handcrafted minimalist Bilio SVG icon library (30+ crisp geometric strokes + polyhedral dice SVGs, zero emojis)
+        │   ├── life-counter.service.js         # Full-screen tabletop engine (2/3/4P, 20/30/40 life, K.O. & loss prompt, last-survivor victory, turns, cmd damage, poison, dice/coin, emblems, timers, game log)
+        │   ├── life-counter.view.js            # Full-screen rotated tabletop quadrants (cqw/cqh), center Bilio Hub, Coin/Dice, Tokens/Emblems, Player Sheet & Loss/Victory modals
         │   └── life-counter.handlers.js        # Delegated handlers, 1s timer lifecycle, Escape overlay close & exit-to-Bilio / finish-to-report callbacks
         │
         └── report/

@@ -21,11 +21,136 @@ import {
   cloudState,
   signInWithGoogle,
   signOutFromCloud,
-  pushHubToCloud
+  pushHubToCloud,
+  setFeedbackStatusInCloud,
+  deleteFeedbackInCloud
 } from '../../core/cloud/firebase.service.js';
 import { registeredDecks } from '../utils/deck-style.service.js';
 import { esc, fmtDateDisp } from '../utils/formatters.js';
 import { showToast } from './toast.js';
+
+let hubConfirmDeleteFbId = null;
+
+function hubIconSvg(name, size = 14) {
+  const paths = {
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    bug: '<path d="M8 6.5a4 4 0 0 1 8 0v1H8v-1z"/><rect x="7" y="7.5" width="10" height="11" rx="5"/><line x1="12" y1="7.5" x2="12" y2="18.5"/><line x1="4" y1="10" x2="7" y2="11"/><line x1="17" y1="11" x2="20" y2="10"/><line x1="3.5" y1="14" x2="7" y2="14"/><line x1="17" y1="14" x2="20.5" y2="14"/>',
+    spark: '<path d="M12 3.2l2.1 6.7 6.7 2.1-6.7 2.1L12 20.8l-2.1-6.7-6.7-2.1 6.7-2.1z"/>',
+    msg: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+    check: '<polyline points="5 12.5 9.8 17.2 19.2 7.5"/>',
+    undo: '<polyline points="9 7 4 12 9 17"/><path d="M4 12h10.5a4.5 4.5 0 0 1 0 9H12"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>'
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;">${paths[name] || paths.msg}</svg>`;
+}
+
+function hubRenderAdminFeedbackTab() {
+  const allItems = Array.isArray(cloudState.feedbackItems) ? cloudState.feedbackItems : [];
+  const openItems = allItems.filter(x => x.status !== 'resolved');
+  const resolvedItems = allItems.filter(x => x.status === 'resolved');
+  const filter = state.dataHubFeedbackFilter || 'open';
+  const visible = filter === 'open' ? openItems : (filter === 'resolved' ? resolvedItems : allItems);
+
+  const catBadge = cat => {
+    if (cat === 'bug') return `<span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#D7653A] text-[#FCF8F0] border border-[#4E3626] inline-flex items-center gap-1">${hubIconSvg('bug', 11)}<span>${esc(tr('Bug', 'Bug'))}</span></span>`;
+    if (cat === 'suggestion') return `<span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#F1D27A] text-[#4E3626] border border-[#4E3626] inline-flex items-center gap-1">${hubIconSvg('spark', 11)}<span>${esc(tr('Sugestão', 'Suggestion'))}</span></span>`;
+    return `<span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#F3ECE0] text-[#4E3626] border border-[#4E3626] inline-flex items-center gap-1">${hubIconSvg('msg', 11)}<span>${esc(tr('Outro', 'Other'))}</span></span>`;
+  };
+
+  return `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="inline-flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-hub-fb-filter="open" class="nb-pill px-2.5 py-1 text-xs ${filter === 'open' ? 'nb-pill-active' : ''}">
+            ${esc(tr('Abertos', 'Open'))} (${openItems.length})
+          </button>
+          <button type="button" data-hub-fb-filter="resolved" class="nb-pill px-2.5 py-1 text-xs ${filter === 'resolved' ? 'nb-pill-active' : ''}">
+            ${esc(tr('Resolvidos', 'Resolved'))} (${resolvedItems.length})
+          </button>
+          <button type="button" data-hub-fb-filter="all" class="nb-pill px-2.5 py-1 text-xs ${filter === 'all' ? 'nb-pill-active' : ''}">
+            ${esc(tr('Todos', 'All'))} (${allItems.length})
+          </button>
+        </div>
+        <span class="text-xs font-bold text-muted">${esc(tr('Sincronizado ao vivo', 'Live synced'))}</span>
+      </div>
+
+      ${cloudState.feedbackError ? `
+        <div class="p-3 rounded-xl bg-[#F6DFD7] border border-[#4E3626] text-xs font-bold text-[#4E2216]">
+          ${esc(tr('Erro ao ler feedbacks:', 'Failed to load feedbacks:'))} ${esc(cloudState.feedbackError)}
+        </div>
+      ` : ''}
+
+      ${cloudState.feedbackLoading ? `
+        <div class="nb-subtle p-6 text-center text-xs font-bold text-muted">
+          ${esc(tr('Carregando mensagens do Firestore...', 'Loading messages from Firestore...'))}
+        </div>
+      ` : visible.length === 0 ? `
+        <div class="nb-subtle p-6 text-center space-y-1.5">
+          <div class="text-[#4E3626] opacity-70">${hubIconSvg('inbox', 24)}</div>
+          <div class="text-xs font-black">${esc(filter === 'open' ? tr('Nenhum feedback pendente!', 'No open feedback!') : tr('Nenhuma mensagem nesta visualização.', 'No messages in this view.'))}</div>
+          <p class="text-xs font-medium text-muted">${esc(tr('Quando seus amigos enviarem sugestões ou bugs pelo Bilio, eles aparecerão aqui em tempo real.', 'When your friends submit suggestions or bugs in Bilio, they will appear here in real time.'))}</p>
+        </div>
+      ` : `
+        <div class="space-y-2.5">
+          ${visible.map(item => {
+            const isResolved = item.status === 'resolved';
+            const confirmingDel = hubConfirmDeleteFbId === item.id;
+            const ctxParts = [
+              item.appVersion ? `v${item.appVersion}` : '',
+              item.tab,
+              item.format,
+              item.theme,
+              item.viewport
+            ].filter(Boolean).join(' · ');
+            return `
+              <div class="nb-subtle p-3 space-y-2 ${isResolved ? 'opacity-75' : ''}">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="inline-flex items-center gap-1.5 flex-wrap">
+                    ${catBadge(item.category)}
+                    ${isResolved ? `<span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#C8CF7A] text-[#263117] border border-[#4E3626]">${esc(tr('Resolvido', 'Resolved'))}</span>` : ''}
+                  </div>
+                  <span class="text-xs font-mono font-bold text-muted">${esc(item.createdAtIso ? formatBackupTimestamp(item.createdAtIso) : tr('Agora', 'Just now'))}</span>
+                </div>
+                <p class="text-xs font-semibold leading-relaxed whitespace-pre-wrap break-words">${esc(item.message)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  ${item.contact ? `<span class="px-2 py-0.5 rounded-md bg-[#FCF8F0] border border-[#4E3626]/50 font-extrabold inline-flex items-center gap-1">${hubIconSvg('user', 11)}<span>${esc(item.contact)}</span></span>` : ''}
+                  ${ctxParts ? `<span class="px-2 py-0.5 rounded-md bg-[#FCF8F0] border border-[#4E3626]/30 font-mono text-muted">${esc(ctxParts)}</span>` : ''}
+                </div>
+                <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[#DCCBAE]">
+                  ${isResolved ? `
+                    <button type="button" data-hub-fb-status="${esc(item.id)}" data-hub-fb-next="open"
+                      class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">
+                      ${hubIconSvg('undo', 12)}<span>${esc(tr('Reabrir', 'Reopen'))}</span>
+                    </button>
+                  ` : `
+                    <button type="button" data-hub-fb-status="${esc(item.id)}" data-hub-fb-next="resolved"
+                      class="nb-btn nb-btn-green px-2.5 py-1 text-xs inline-flex items-center gap-1">
+                      ${hubIconSvg('check', 12)}<span>${esc(tr('Resolver', 'Resolve'))}</span>
+                    </button>
+                  `}
+                  ${confirmingDel ? `
+                    <button type="button" data-hub-fb-delete-confirm="${esc(item.id)}"
+                      class="nb-btn nb-btn-pink px-2.5 py-1 text-xs">
+                      ${esc(tr('Confirmar exclusão?', 'Confirm delete?'))}
+                    </button>
+                  ` : `
+                    <button type="button" data-hub-fb-delete-ask="${esc(item.id)}"
+                      class="nb-btn px-2 py-1 text-xs inline-flex items-center gap-1" title="${esc(tr('Excluir feedback', 'Delete feedback'))}">
+                      ${hubIconSvg('trash', 12)}<span>${esc(tr('Excluir', 'Delete'))}</span>
+                    </button>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
 
 function formatBackupTimestamp(iso) {
   if (!iso) return tr('Nenhum backup exportado ainda', 'No backup exported yet');
@@ -43,17 +168,49 @@ export function renderDataHubModal() {
 
   const btn = document.getElementById('btn-data-hub');
   const linkedName = getLinkedFileName();
-  const hasLiveDot = Boolean(linkedName || (cloudState.user && cloudState.status === 'synced'));
+  const openFeedbackCount = cloudState.isAdmin
+    ? (cloudState.feedbackItems || []).filter(x => x.status !== 'resolved').length
+    : 0;
+
   if (btn) {
     btn.classList.toggle('nb-btn-yellow', state.dataHubOpen);
     btn.setAttribute('aria-expanded', state.dataHubOpen ? 'true' : 'false');
-    btn.setAttribute('data-tip', cloudState.user
-      ? tr(`Hub de Dados (Nuvem Google ativa: ${cloudState.user.email || cloudState.user.displayName})`, `Data Hub (Google Cloud active: ${cloudState.user.email || cloudState.user.displayName})`)
-      : (linkedName
-          ? tr(`Hub de Dados (Auto-save ativo: ${linkedName})`, `Data Hub (Auto-save active: ${linkedName})`)
-          : tr('Hub de Dados: Nuvem Google, Backup (.json) ou Auto-save', 'Data Hub: Google Cloud, Backup (.json), or Auto-save')));
-    const dot = document.getElementById('data-hub-dot');
-    if (dot) dot.classList.toggle('hidden', !hasLiveDot);
+
+    if (cloudState.user) {
+      const dotColor = cloudState.status === 'synced' ? '#4A5530'
+        : (cloudState.status === 'syncing' ? '#E2A64B' : '#D7653A');
+      const statusLabel = cloudState.status === 'synced'
+        ? tr('Nuvem sincronizada', 'Cloud synced')
+        : (cloudState.status === 'syncing' ? tr('Sincronizando...', 'Syncing...') : tr('Offline / erro de sync', 'Offline / sync issue'));
+      const initial = (cloudState.user.displayName || cloudState.user.email || 'B').trim()[0].toUpperCase();
+      const adminTip = cloudState.isAdmin && openFeedbackCount > 0
+        ? ` · ${openFeedbackCount} ${tr(openFeedbackCount === 1 ? 'feedback aberto' : 'feedbacks abertos', openFeedbackCount === 1 ? 'open feedback' : 'open feedbacks')}`
+        : '';
+      btn.classList.remove('px-2.5', 'py-2');
+      btn.classList.add('px-2', 'py-1.5');
+      btn.setAttribute('data-tip', `${tr('Perfil & Hub de Dados', 'Profile & Data Hub')} · ${cloudState.user.displayName || cloudState.user.email} · ${statusLabel}${adminTip}`);
+      btn.setAttribute('aria-label', tr('Perfil & Hub de Dados', 'Profile & Data Hub'));
+      btn.innerHTML = `
+        ${cloudState.user.photoURL
+          ? `<img src="${esc(cloudState.user.photoURL)}" alt="" referrerpolicy="no-referrer" class="w-5 h-5 rounded-full border border-[#4E3626] object-cover" />`
+          : `<span class="w-5 h-5 rounded-full bg-[#F1D27A] border border-[#4E3626] inline-flex items-center justify-center text-xs font-black">${esc(initial)}</span>`}
+        <span class="w-2 h-2 rounded-full border border-[#FCF8F0]" style="background:${dotColor}" aria-hidden="true"></span>
+        ${openFeedbackCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-black leading-tight bg-[#D7653A] text-[#FCF8F0] border border-[#4E3626] tabular-nums absolute -top-1.5 -right-1.5">${openFeedbackCount > 99 ? '99+' : openFeedbackCount}</span>` : ''}
+      `;
+    } else {
+      btn.classList.remove('px-2', 'py-1.5');
+      btn.classList.add('px-2.5', 'py-2');
+      const showSignInLabel = Boolean(cloudState.configured && cloudState.supportedEnv);
+      btn.setAttribute('data-tip', linkedName
+        ? tr(`Perfil & Hub de Dados (Auto-save ativo: ${linkedName})`, `Profile & Data Hub (Auto-save active: ${linkedName})`)
+        : tr('Perfil & Hub de Dados: Entrar com Google, Backup (.json) ou Auto-save', 'Profile & Data Hub: Google Sign-In, Backup (.json), or Auto-save'));
+      btn.setAttribute('aria-label', tr('Perfil & Hub de Dados', 'Profile & Data Hub'));
+      btn.innerHTML = `
+        ${hubIconSvg('user', 15)}
+        ${showSignInLabel ? `<span>${cloudState.status === 'signing_in' ? esc(tr('Entrando...', 'Signing in...')) : esc(tr('Entrar', 'Sign in'))}</span>` : ''}
+        ${linkedName ? '<span class="w-2 h-2 rounded-full bg-[#4A5530] border border-[#FCF8F0] absolute -top-0.5 -right-0.5" aria-hidden="true"></span>' : ''}
+      `;
+    }
   }
 
   if (!state.dataHubOpen) {
@@ -135,6 +292,8 @@ export function renderDataHubModal() {
     `;
   }
 
+  const activeHubTab = cloudState.isAdmin && state.dataHubTab === 'feedback' ? 'feedback' : 'account';
+
   host.classList.remove('hidden');
   host.innerHTML = `
     <div id="data-hub-backdrop" class="fixed inset-0 z-50 bg-[#4E3626]/50 flex items-center justify-center p-4">
@@ -142,13 +301,30 @@ export function renderDataHubModal() {
         class="nb-card w-full max-w-lg max-h-[90vh] overflow-y-auto scroll-thin p-5 space-y-4">
         <div class="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#4E3626]">
           <div>
-            <span class="px-2 py-0.5 rounded-md text-xs badge-pop-purple">${cloudState.user ? 'CLOUD + LOCAL HUB' : `LOCAL HUB · v${BACKUP_SCHEMA_VERSION}`}</span>
-            <h2 id="data-hub-title" class="text-lg font-black mt-1">${tr('Hub de Dados, Nuvem & Backup', 'Data Hub, Cloud & Backup')}</h2>
-            <p class="text-xs font-medium text-muted mt-0.5">${tr('Sincronize com sua conta Google na nuvem ou mantenha backups locais em .json.', 'Sync to the cloud with Google or keep local .json backups.')}</p>
+            <span class="px-2 py-0.5 rounded-md text-xs badge-pop-purple">${cloudState.isAdmin ? 'ADMIN · CLOUD + LOCAL HUB' : (cloudState.user ? 'CLOUD + LOCAL HUB' : `LOCAL HUB · v${BACKUP_SCHEMA_VERSION}`)}</span>
+            <h2 id="data-hub-title" class="text-lg font-black mt-1">${tr('Perfil & Hub de Dados', 'Profile & Data Hub')}</h2>
+            <p class="text-xs font-medium text-muted mt-0.5">${tr('Sua conta Google, sincronização na nuvem e backups locais em .json.', 'Your Google account, cloud sync, and local .json backups.')}</p>
           </div>
-          <button type="button" id="btn-close-data-hub" class="nb-btn px-2.5 py-1 text-xs shrink-0" aria-label="${esc(tr('Fechar', 'Close'))}">✕</button>
+          <button type="button" id="btn-close-data-hub" class="nb-btn px-2 py-1 text-xs shrink-0 inline-flex items-center justify-center" aria-label="${esc(tr('Fechar', 'Close'))}">${hubIconSvg('close', 14)}</button>
         </div>
 
+        ${cloudState.isAdmin ? `
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-hub-tab="account"
+              class="nb-btn ${activeHubTab === 'account' ? 'nb-btn-yellow' : ''} py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5">
+              ${hubIconSvg('db', 13)}
+              <span>${esc(tr('Conta & Dados', 'Account & Data'))}</span>
+            </button>
+            <button type="button" data-hub-tab="feedback"
+              class="nb-btn ${activeHubTab === 'feedback' ? 'nb-btn-yellow' : ''} py-2 px-3 text-xs inline-flex items-center justify-center gap-1.5">
+              ${hubIconSvg('inbox', 13)}
+              <span>${esc(tr('Feedbacks', 'Feedbacks'))}</span>
+              ${openFeedbackCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-[#D7653A] text-[#FCF8F0] border border-[#4E3626] tabular-nums">${openFeedbackCount}</span>` : ''}
+            </button>
+          </div>
+        ` : ''}
+
+        ${activeHubTab === 'feedback' ? hubRenderAdminFeedbackTab() : `
         ${cloudCardHtml}
 
         <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -277,6 +453,7 @@ export function renderDataHubModal() {
             `}
           </div>
         </div>
+        `}
       </div>
     </div>
   `;
@@ -286,10 +463,65 @@ export function handleDataHubClick(e, { onDataChange }) {
   if (e.target.closest('#btn-data-hub') || e.target.closest('#btn-open-cloud-hub')) {
     state.dataHubOpen = !state.dataHubOpen;
     state.resetConfirmStep = 0;
+    hubConfirmDeleteFbId = null;
+    if (!cloudState.isAdmin) state.dataHubTab = 'account';
     state.formatMenuOpen = false;
     state.langMenuOpen = false;
     state.themeMenuOpen = false;
     renderDataHubModal();
+    return true;
+  }
+
+  const hubTabBtn = e.target.closest('[data-hub-tab]');
+  if (hubTabBtn) {
+    state.dataHubTab = hubTabBtn.dataset.hubTab === 'feedback' && cloudState.isAdmin ? 'feedback' : 'account';
+    hubConfirmDeleteFbId = null;
+    renderDataHubModal();
+    return true;
+  }
+
+  const fbFilterBtn = e.target.closest('[data-hub-fb-filter]');
+  if (fbFilterBtn) {
+    state.dataHubFeedbackFilter = fbFilterBtn.dataset.hubFbFilter || 'open';
+    hubConfirmDeleteFbId = null;
+    renderDataHubModal();
+    return true;
+  }
+
+  const fbStatusBtn = e.target.closest('[data-hub-fb-status]');
+  if (fbStatusBtn) {
+    const id = fbStatusBtn.dataset.hubFbStatus;
+    const next = fbStatusBtn.dataset.hubFbNext || 'resolved';
+    setFeedbackStatusInCloud(id, next).then(res => {
+      if (res.ok) {
+        showToast(next === 'resolved'
+          ? tr('Feedback marcado como resolvido!', 'Feedback marked as resolved!')
+          : tr('Feedback reaberto!', 'Feedback reopened!'));
+      } else {
+        showToast(tr('Não foi possível atualizar o status.', 'Could not update status.'), 'error');
+      }
+    });
+    return true;
+  }
+
+  const fbDelAsk = e.target.closest('[data-hub-fb-delete-ask]');
+  if (fbDelAsk) {
+    hubConfirmDeleteFbId = fbDelAsk.dataset.hubFbDeleteAsk;
+    renderDataHubModal();
+    return true;
+  }
+
+  const fbDelConfirm = e.target.closest('[data-hub-fb-delete-confirm]');
+  if (fbDelConfirm) {
+    const id = fbDelConfirm.dataset.hubFbDeleteConfirm;
+    hubConfirmDeleteFbId = null;
+    deleteFeedbackInCloud(id).then(res => {
+      if (res.ok) {
+        showToast(tr('Feedback excluído.', 'Feedback deleted.'));
+      } else {
+        showToast(tr('Não foi possível excluir o feedback.', 'Could not delete feedback.'), 'error');
+      }
+    });
     return true;
   }
 

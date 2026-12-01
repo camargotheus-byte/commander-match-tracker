@@ -1,6 +1,36 @@
 import { state } from '../../core/state/store.js';
 
-export function handleOverviewClick(e, { render }) {
+export function handleOverviewClick(e, { render, scrollToSection }) {
+  const kpiBtn = e.target.closest('[data-kpi-action]');
+  if (kpiBtn) {
+    const action = kpiBtn.dataset.kpiAction;
+    if (action === 'history') {
+      state.tab = 'history';
+      state.histRes = 'all';
+      state.histOrder = 'desc';
+      render();
+      return true;
+    }
+    if (action === 'performance') {
+      state.tab = 'performance';
+      render();
+      return true;
+    }
+    if (action === 'streaks') {
+      if (state.tab !== 'overview') {
+        state.tab = 'overview';
+        render();
+      }
+      if (typeof scrollToSection === 'function') scrollToSection('overview-recent-form');
+      return true;
+    }
+    if (action === 'decks' || action === 'opponents') {
+      state.tab = action;
+      render();
+      return true;
+    }
+  }
+
   const gotoTab = e.target.closest('[data-goto-tab]');
   if (gotoTab) {
     state.tab = gotoTab.dataset.gotoTab;

@@ -10,6 +10,13 @@ import { initTableScrollbars } from './shared/components/hscroll-table.js';
 import { syncHeaderAndI18n, handleHeaderClick, handleHeaderKeydown, repositionOpenHeaderDropdowns } from './shared/components/header.view.js';
 import { initFilterSelects, syncFilterControls, bindFilterInputs, handleFilterClick } from './shared/components/filters-bar.view.js';
 import { renderDataHubModal, handleDataHubClick, handleDataHubChange } from './shared/components/data-hub-modal.view.js';
+import {
+  renderFeedbackModal,
+  closeFeedbackModal,
+  handleFeedbackClick,
+  handleFeedbackInput,
+  handleFeedbackChange
+} from './shared/components/feedback-modal.view.js';
 import { renderKPIs } from './features/overview/overview.view.js';
 import { handleOverviewClick } from './features/overview/overview.handlers.js';
 import { handleDecksClick, handleDecksInput, handleDecksChange } from './features/decks/decks.handlers.js';
@@ -93,6 +100,7 @@ function render(preserveFocusId = null) {
   const root = document.getElementById('view-root');
   if (root) root.innerHTML = renderActiveTab(state.tab, filtered);
   renderDataHubModal();
+  renderFeedbackModal();
 
   normalizeNativeTitles(document);
   requestAnimationFrame(initTableScrollbars);
@@ -148,6 +156,7 @@ initTooltipSystem({
       state.resetConfirmStep = 0;
       renderDataHubModal();
     }
+    closeFeedbackModal();
     if (state.langMenuOpen || state.formatMenuOpen || state.themeMenuOpen || state.editingPlayerName) {
       state.langMenuOpen = false;
       state.formatMenuOpen = false;
@@ -161,6 +170,7 @@ initTooltipSystem({
 bindFilterInputs(render);
 
 document.addEventListener('click', e => {
+  if (handleFeedbackClick(e)) return;
   if (handleDataHubClick(e, ctx)) return;
   if (handleHeaderClick(e, ctx)) return;
   if (e.target.closest('a[href]')) return;
@@ -174,6 +184,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
+  if (handleFeedbackInput(e)) return;
   if (e.target.id === 'quick-search') { state.quickSearch = e.target.value; render('quick-search'); return; }
   if (handleDecksInput(e, ctx)) return;
   if (handleOpponentsInput(e, ctx)) return;
@@ -182,6 +193,7 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
+  if (handleFeedbackChange(e)) return;
   if (handleDataHubChange(e, ctx)) return;
   if (handleDecksChange(e, ctx)) return;
   if (handleLifeCounterChange(e, ctx)) return;

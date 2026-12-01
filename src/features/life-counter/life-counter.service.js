@@ -152,7 +152,7 @@ function lcPersist() {
   writeJson(STORAGE_KEYS.LIFE_COUNTER, lcState, { silent: true });
 }
 
-function lcPushLog(pt, en, icon = '•') {
+function lcPushLog(pt, en, icon = 'spark') {
   lcState.historyLog.unshift({
     t: lcTimeStamp(),
     turn: lcState.turnNumber,
@@ -238,7 +238,7 @@ export function confirmPlayerDefeat(playerId, reason = '') {
     lcUiState.pendingLossPlayerId = null;
     lcUiState.pendingLossReason = '';
   }
-  lcPushLog(`${p.name} foi derrotado (K.O.)`, `${p.name} was defeated (K.O.)`, '☠️');
+  lcPushLog(`${p.name} foi derrotado (K.O.)`, `${p.name} was defeated (K.O.)`, 'skull');
   if (getSoleSurvivor()) {
     lcUiState.victoryPromptDismissed = false;
   }
@@ -256,7 +256,7 @@ export function declinePlayerDefeat(playerId) {
     lcUiState.pendingLossPlayerId = null;
     lcUiState.pendingLossReason = '';
   }
-  lcPushLog(`${p.name} continua no jogo (não perdeu)`, `${p.name} stayed in the game (did not lose)`, '🛡️');
+  lcPushLog(`${p.name} continua no jogo (não perdeu)`, `${p.name} stayed in the game (did not lose)`, 'shield');
   lcPersist();
   return p;
 }
@@ -290,7 +290,7 @@ export function setLifePlayerCount(nextCount) {
   lcState.initiativeId = '';
   lcState.turnHistory = [];
   lcState.historyLog = [];
-  lcPushLog(`Mesa configurada para ${safeCount} jogadores (${lcState.startingLife} de vida)`, `Table set to ${safeCount} players (${lcState.startingLife} life)`, '⚙');
+  lcPushLog(`Mesa configurada para ${safeCount} jogadores (${lcState.startingLife} de vida)`, `Table set to ${safeCount} players (${lcState.startingLife} life)`, 'gear');
   lcUiState.activePlayerSheetId = null;
   lcUiState.pendingLossPlayerId = null;
   lcUiState.pendingLossReason = '';
@@ -324,7 +324,7 @@ export function setStartingLifeTotal(nextLife) {
   lcState.initiativeId = '';
   lcState.turnHistory = [];
   lcState.historyLog = [];
-  lcPushLog(`Vida inicial ajustada para ${safeLife}`, `Starting life set to ${safeLife}`, '♥');
+  lcPushLog(`Vida inicial ajustada para ${safeLife}`, `Starting life set to ${safeLife}`, 'heart');
   lcUiState.activePlayerSheetId = null;
   lcUiState.pendingLossPlayerId = null;
   lcUiState.pendingLossReason = '';
@@ -365,7 +365,7 @@ export function resetLifeGame() {
   lcState.dayNightState = 'day';
   lcState.turnHistory = [];
   lcState.historyLog = [];
-  lcPushLog(`Nova partida iniciada (${lcState.playerCount}P · ${lcState.startingLife} vida)`, `New game started (${lcState.playerCount}P · ${lcState.startingLife} life)`, '↻');
+  lcPushLog(`Nova partida iniciada (${lcState.playerCount}P · ${lcState.startingLife} vida)`, `New game started (${lcState.playerCount}P · ${lcState.startingLife} life)`, 'reset');
   lcUiState.activePlayerSheetId = null;
   lcUiState.pendingLossPlayerId = null;
   lcUiState.pendingLossReason = '';
@@ -391,7 +391,7 @@ export function setStartingPlayer(index, { syncActive = true } = {}) {
     lcState.turnHistory = [];
   }
   const p = lcState.players[safeIdx];
-  if (p) lcPushLog(`${p.name} definido como 1º a jogar`, `${p.name} set as starting player`, '👑');
+  if (p) lcPushLog(`${p.name} definido como 1º a jogar`, `${p.name} set as starting player`, 'crown');
   lcPersist();
   return p;
 }
@@ -418,7 +418,7 @@ export function flipCoin() {
     value: heads ? 'CARA' : 'COROA',
     valueEn: heads ? 'HEADS' : 'TAILS'
   };
-  lcPushLog(`Moeda: ${heads ? 'Cara' : 'Coroa'}`, `Coin Toss: ${heads ? 'Heads' : 'Tails'}`, '🪙');
+  lcPushLog(`Moeda: ${heads ? 'Cara' : 'Coroa'}`, `Coin Toss: ${heads ? 'Heads' : 'Tails'}`, 'coin');
   lcPersist();
   return lcUiState.lastToolResult;
 }
@@ -433,7 +433,7 @@ export function rollDie(sides) {
     value: String(val),
     sides: safeSides
   };
-  lcPushLog(`Rolou d${safeSides}: ${val}`, `Rolled d${safeSides}: ${val}`, '🎲');
+  lcPushLog(`Rolou d${safeSides}: ${val}`, `Rolled d${safeSides}: ${val}`, 'dice');
   lcPersist();
   return lcUiState.lastToolResult;
 }
@@ -465,7 +465,7 @@ export function adjustPlayerLife(playerId, delta, { onDeltaExpire } = {}) {
   const before = p.life;
   p.life = Math.max(-999, Math.min(9999, p.life + step));
   lcRecordDelta(playerId, step, onDeltaExpire);
-  lcPushLog(`${p.name}: ${step > 0 ? '+' : ''}${step} vida (${before} → ${p.life})`, `${p.name}: ${step > 0 ? '+' : ''}${step} life (${before} → ${p.life})`, step > 0 ? '♥' : '💔');
+  lcPushLog(`${p.name}: ${step > 0 ? '+' : ''}${step} vida (${before} → ${p.life})`, `${p.name}: ${step > 0 ? '+' : ''}${step} life (${before} → ${p.life})`, step > 0 ? 'heart' : 'heartLoss');
   lcCheckLethalPrompt(p);
   lcPersist();
   return p;
@@ -477,7 +477,7 @@ export function adjustPlayerPoison(playerId, delta) {
   const next = Math.max(0, Math.min(99, p.poison + Math.trunc(Number(delta))));
   if (next === p.poison) return p;
   p.poison = next;
-  lcPushLog(`${p.name}: ${p.poison}/10 veneno`, `${p.name}: ${p.poison}/10 poison`, '☠️');
+  lcPushLog(`${p.name}: ${p.poison}/10 veneno`, `${p.name}: ${p.poison}/10 poison`, 'poison');
   lcCheckLethalPrompt(p);
   lcPersist();
   return p;
@@ -502,7 +502,7 @@ export function adjustCommanderDamage(targetId, sourceId, delta, { onDeltaExpire
   lcPushLog(
     `${target.name} sofreu ${actualDelta > 0 ? '+' : ''}${actualDelta} dano cmd de ${src ? src.name : sourceId} (${next}/21)`,
     `${target.name} took ${actualDelta > 0 ? '+' : ''}${actualDelta} cmd dmg from ${src ? src.name : sourceId} (${next}/21)`,
-    '⚔️'
+    'cmd'
   );
   lcCheckLethalPrompt(target);
   lcPersist();
@@ -517,7 +517,7 @@ export function toggleManualKO(playerId) {
     p.confirmedKO = false;
     p.confirmedReason = '';
     p.ignoreElimination = Boolean(getLethalCondition(p));
-    lcPushLog(`${p.name} voltou ao jogo`, `${p.name} revived`, '✨');
+    lcPushLog(`${p.name} voltou ao jogo`, `${p.name} revived`, 'spark');
   } else {
     p.manualKO = true;
     p.confirmedKO = false;
@@ -527,7 +527,7 @@ export function toggleManualKO(playerId) {
       lcUiState.pendingLossPlayerId = null;
       lcUiState.pendingLossReason = '';
     }
-    lcPushLog(`${p.name} marcado como DERROTADO (K.O.)`, `${p.name} marked as K.O. / Defeated`, '☠️');
+    lcPushLog(`${p.name} marcado como DERROTADO (K.O.)`, `${p.name} marked as K.O. / Defeated`, 'skull');
     if (getSoleSurvivor()) {
       lcUiState.victoryPromptDismissed = false;
     }
@@ -544,7 +544,7 @@ export function toggleIgnoreElimination(playerId) {
 export function setMonarchPlayer(playerId) {
   lcState.monarchId = lcState.monarchId === playerId ? '' : playerId;
   const p = lcState.players.find(x => x.id === lcState.monarchId);
-  if (p) lcPushLog(`${p.name} tornou-se O Monarca`, `${p.name} became The Monarch`, '👑');
+  if (p) lcPushLog(`${p.name} tornou-se O Monarca`, `${p.name} became The Monarch`, 'crown');
   lcPersist();
   return lcState.monarchId;
 }
@@ -552,7 +552,7 @@ export function setMonarchPlayer(playerId) {
 export function setInitiativePlayer(playerId) {
   lcState.initiativeId = lcState.initiativeId === playerId ? '' : playerId;
   const p = lcState.players.find(x => x.id === lcState.initiativeId);
-  if (p) lcPushLog(`${p.name} tomou A Iniciativa`, `${p.name} took The Initiative`, '🛡️');
+  if (p) lcPushLog(`${p.name} tomou A Iniciativa`, `${p.name} took The Initiative`, 'initiative');
   lcPersist();
   return lcState.initiativeId;
 }
@@ -561,7 +561,7 @@ export function toggleCityBlessing(playerId) {
   const p = lcState.players.find(x => x.id === playerId);
   if (!p) return false;
   p.cityBlessing = !p.cityBlessing;
-  if (p.cityBlessing) lcPushLog(`${p.name} obteve Bênção da Cidade`, `${p.name} gained City's Blessing`, '🏛️');
+  if (p.cityBlessing) lcPushLog(`${p.name} obteve Bênção da Cidade`, `${p.name} gained City's Blessing`, 'temple');
   lcPersist();
   return p.cityBlessing;
 }
@@ -570,7 +570,7 @@ export function cycleRingLevel(playerId) {
   const p = lcState.players.find(x => x.id === playerId);
   if (!p) return 0;
   p.ringLevel = (p.ringLevel + 1) % 5;
-  if (p.ringLevel > 0) lcPushLog(`${p.name}: O Anel (Nível ${p.ringLevel})`, `${p.name}: The Ring (Level ${p.ringLevel})`, '💍');
+  if (p.ringLevel > 0) lcPushLog(`${p.name}: O Anel (Nível ${p.ringLevel})`, `${p.name}: The Ring (Level ${p.ringLevel})`, 'ring');
   lcPersist();
   return p.ringLevel;
 }
@@ -595,7 +595,7 @@ export function toggleSettingFlag(flag) {
 
 export function toggleDayNightState() {
   lcState.dayNightState = lcState.dayNightState === 'day' ? 'night' : 'day';
-  lcPushLog(lcState.dayNightState === 'day' ? 'Mudou para DIA ☀️' : 'Mudou para NOITE 🌙', lcState.dayNightState === 'day' ? 'Switched to DAY ☀️' : 'Switched to NIGHT 🌙', lcState.dayNightState === 'day' ? '☀️' : '🌙');
+  lcPushLog(lcState.dayNightState === 'day' ? 'Mudou para DIA' : 'Mudou para NOITE', lcState.dayNightState === 'day' ? 'Switched to DAY' : 'Switched to NIGHT', lcState.dayNightState === 'day' ? 'sun' : 'moon');
   lcPersist();
   return lcState.dayNightState;
 }
@@ -666,7 +666,7 @@ export function passTurn() {
   lcState.turnsTakenInCycle += 1;
   lcState.turnElapsedSec = 0;
   const active = lcState.players[nextIdx];
-  if (active) lcPushLog(`Turno ${lcState.turnNumber} · Vez de ${active.name}`, `Turn ${lcState.turnNumber} · ${active.name}'s turn`, '→');
+  if (active) lcPushLog(`Turno ${lcState.turnNumber} · Vez de ${active.name}`, `Turn ${lcState.turnNumber} · ${active.name}'s turn`, 'arrowRight');
   lcPersist();
   return lcState;
 }

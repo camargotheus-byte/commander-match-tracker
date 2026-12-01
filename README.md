@@ -14,7 +14,10 @@
 ## Features
 
 - **Multi-Format Profiles (23 MTG Formats):** Switch seamlessly between isolated format profiles from the header dropdown — **Commander & Multiplayer** (*Commander / EDH, cEDH, Duel Commander, Pauper Commander, Brawl, Oathbreaker, 2HG, Planechase*), **Constructed** (*Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Historic, Timeless, Alchemy, Premodern*), **Limited** (*Booster Draft, Sealed Deck, Cube Draft, Jumpstart*), and **Casual**. Each profile keeps its own isolated KPIs, charts, decks, opponents, history, local queue, and format-prefixed match IDs (`CMD-`, `PAU-`, `PIO-`, `MOD-`, etc.).
-- **Overview & KPIs:** High-level metrics (total matches, win rate vs. expected `1/N` pod odds, win/loss streaks, top deck, and biggest rival), monthly volume & win-rate trends, cumulative win-rate curve, pod-size breakdown (`1v1`, `3P`, `4+P`), and **Table Pace** (turn-duration distribution).
+- **Overview & Interactive KPIs:** 5 clickable Pop-Folder KPI buttons (**Matches** → History, **Win Rate** → Performance, **Best Streak** → Recent Form & Cumulative Curve, **Top Deck** → Deck X-Ray, **Biggest Rival** → Rival X-Ray), monthly volume & win-rate trends, cumulative win-rate curve, pod-size breakdown (`1v1`, `3P`, `4+P`), and **Table Pace** (turn-duration distribution).
+- **Full-Screen Tabletop Life Counter (`Vida / Life`):** Dedicated `100dvh` 2/3/4-player tabletop grid with 20/30/40 starting life, rotated player quadrants (`±90°` / `180°` / `0°`), custom minimalist Bilio SVG icon library (zero emojis), center Bilio Hub (Setup, Tokens/Emblems, Coin/Dice `d4–d20`, Game History, OLED Battery Saver, Day/Night, Turn & Game Timers), individual per-opponent Commander Damage, *"Você perdeu?"* lethal confirmation (*Platinum Angel* safe), and automatic last-survivor **Report Match in Bilio** flow.
+- **21 Retro MTG Themes & Cloud Sync:** Sun-Washed Laguna default plus all 10 Ravnica 2-Color Guilds, 5 Alara Shards, and 5 Tarkir Clans — synced in real time via Google Sign-In + Cloud Firestore inside the unified **Profile & Data Hub**.
+- **In-App Feedback & Admin Inbox:** Header & footer Feedback modal (Bug / Suggestion / Other + optional contact + auto technical context) backed by hardened Firestore rules, plus a live private **Feedbacks (Admin)** tab inside the unified Profile & Data Hub.
 - **Deck Analytics & X-Ray:** Folder-card and table views, Wilson 90% lower-bound weighted performance ranking, automatic **Honorable Mentions** split (`< 5` games), Volume × Win Rate scatter plot, and a sticky **Deck X-Ray** sidebar featuring:
   - Per-deck **Commander Editor** with **Partner toggle** (1 or 2 individual commanders) and direct **Scryfall** card links (`↗`)
   - **Minimalist WUBRG + Colorless Identity Icons** (Sun, Droplet, Skull, Flame, Tree, and Colorless Diamond)
@@ -40,16 +43,17 @@ commander-match-tracker/
 ├── index.html                    # Thin shell loading styles & src/main.js
 ├── manifest.webmanifest          # PWA app manifest
 ├── logo.svg                      # Official vector brand mark
+├── firestore.rules               # Hardened Cloud Firestore Security Rules (user hub, admins & feedback)
 ├── ARCHITECTURE.md               # Architecture documentation & permanent rules
 ├── README.md                     # Project overview & changelog
 ├── scripts/
 │   └── build-standalone.py       # Optional zero-dependency standalone HTML bundler
 └── src/
     ├── main.js                   # Bootstrap & global event wiring
-    ├── styles/                   # Sun-Washed Laguna tokens & Neo-Brutalist primitives
-    ├── core/                     # State store, storage adapter, i18n, formats, dataset & tab registry
-    ├── shared/                   # Reusable UI components, icons, mana identity data & stats utils
-    └── features/                 # Isolated feature slices: overview, decks, opponents, performance, history, report
+    ├── styles/                   # Sun-Washed Laguna tokens, 21 MTG themes & Neo-Brutalist primitives
+    ├── core/                     # State store, storage adapter, Firebase cloud sync, i18n, formats & tab registry
+    ├── shared/                   # Reusable UI components (Profile/Data Hub, Feedback modal), icons, mana data & stats utils
+    └── features/                 # Isolated feature slices: overview, decks, opponents, performance, history, life-counter, report
 ```
 
 ---
@@ -82,6 +86,20 @@ python scripts/build-standalone.py dist/my-personal-tracker.html --seed path/to/
 ---
 
 ## Changelog
+
+### Version 2.3.3 (Unified Profile & Data Hub, Admin Feedback Inbox & Interactive KPI Buttons)
+- **Interactive Overview KPI Buttons (`src/features/overview/`):** Upgraded all 5 Overview KPI folder cards into accessible tactile `<button>` triggers with coherent navigation (**Matches** → History, **Win Rate** → Performance, **Best Streak** → smooth scroll + flash on Recent Form & Cumulative Curve, **Top Deck** → Deck X-Ray, **Biggest Rival** → Rival X-Ray).
+- **Unified Profile & Data Hub Button (`index.html`, `src/shared/components/data-hub-modal.view.js`):** Merged the separate Google Profile pill and Data Hub icon into a single unified header button displaying the signed-in Google avatar, live sync indicator, and (for admins) a real-time unread feedback counter badge.
+- **In-App Admin Feedback Inbox (`src/core/cloud/firebase.service.js`, `firestore.rules`):** Added server-side admin verification via the private `admins/{uid}` Firestore collection (zero personal emails or UIDs in the public repository). When signed in as an admin, a **`Feedbacks`** tab unlocks inside the unified Profile & Data Hub modal with live updates, Open/Resolved/All filters, technical context badges, 1-click Resolve/Reopen, and 2-step Delete.
+
+### Version 2.3.2 (In-App Feedback & Bug Report Modal — Firestore Write-Only)
+- **Built-in Feedback Modal (`src/shared/components/feedback-modal.view.js`):** Added a minimalist Feedback button in the top nav bar and footer allowing friends and players (both Google-authenticated and guests) to submit **Bug / Issue**, **Suggestion**, or **Other** reports directly into Cloud Firestore (`feedback/{id}`) with optional contact info, automatic technical context (`version, tab, format, theme, viewport`), 30s anti-spam cooldown, and offline copy-to-clipboard fallback.
+- **Hardened Write-Only Firestore Rules (`firestore.rules`):** Added strict schema, enum, size, server-timestamp, and non-spoofable `uid` validation for `feedback/{feedbackId}` while denying all client reads/updates/deletes so submissions remain private to the Firebase Console owner.
+
+### Version 2.3.1 (Minimalist Bilio SVG Iconography, Loss Confirmation & Auto Victory Report)
+- **Custom Minimalist Bilio SVG Icon Library (`src/features/life-counter/life-counter.icons.js`):** Replaced every platform emoji across the Life Counter (tabletop quadrants, badges, Hub, Coin/Dice, Tokens/Emblems, Settings, Game History, Player Sheet, and modals) with a cohesive set of 30+ handcrafted Neo-Brutalist geometric vector icons (`2.2px` rounded strokes) plus polyhedral dice SVGs (`d4`–`d20`).
+- **"Você perdeu?" Confirmation Modal:** Hitting `0` life, `21+` single-source Commander Damage, or `10+` Poison now asks whether the player was actually defeated (`Sim, Derrotado (K.O.)`) or stayed alive via a card effect (`Não, continuo vivo` — e.g. *Platinum Angel* / *Phyrexian Unlife*), showing a crisp shield status pill until recovered.
+- **Automatic Last-Survivor Match Report:** As soon as only 1 player remains alive on the table, Bilio automatically presents a Victory modal with 1-tap **`Reportar Partida no Bilio`** (pre-filling winner, turn count, seat order, and opponents in the Report tab).
 
 ### Version 2.3.0 (Full-Screen Tabletop Life Counter & Center Bilio Hub)
 - **Full-Screen Tabletop Layout (`100dvh` — `src/features/life-counter/`):** Opening **`♥ Vida / Life`** now launches a distraction-free full-screen tabletop grid using CSS Container Query rotation (`±90°` on 4-player sides, `180°` facing in 2P, plus switchable `4-Side / Facing / Normal` orientation) so every player around the physical table reads their own life right-side-up.

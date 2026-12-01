@@ -1,7 +1,6 @@
 import { state, getActiveFormat, setActiveFormat, setActiveTheme, saveLang, savePlayerName, resetProfileFilters } from '../../core/state/store.js';
 import { MTG_FORMAT_GROUPS, MTG_FORMATS } from '../../core/formats/formats.config.js';
 import { MTG_THEMES, getThemeDef } from '../../core/theme/themes.config.js';
-import { cloudState } from '../../core/cloud/firebase.service.js';
 import { isEn, tr, monthName } from '../../core/i18n/i18n.service.js';
 import { getMatches, getFormatMatches, rebuildMatches } from '../../core/data/matches.repository.js';
 import { renderManaIdentityHtml } from './mana-identity.view.js';
@@ -130,6 +129,10 @@ export function syncHeaderAndI18n() {
   setText('origin-pill-own', tr('Próprios', 'Own'));
   setText('origin-pill-borrowed', tr('Emprest.', 'Borrowed'));
   setText('btn-reset-filters', tr('Limpar filtros ×', 'Clear filters ×'));
+  setText('footer-feedback-lbl', tr(
+    'Encontrou um problema ou tem uma sugestão? Enviar feedback',
+    'Found an issue or have a suggestion? Send feedback'
+  ));
   setText('footer-copyright', tr(
     '© 2026 Matheus Camargo · Bilio · Todos os direitos reservados.',
     '© 2026 Matheus Camargo · Bilio · All rights reserved.'
@@ -147,40 +150,6 @@ export function syncHeaderAndI18n() {
   if (addBtn) {
     addBtn.setAttribute('data-tip', tr('Reportar nova partida', 'Report new match'));
     addBtn.setAttribute('aria-label', tr('Reportar nova partida', 'Report new match'));
-  }
-
-  const cloudWrap = document.getElementById('cloud-auth-wrap');
-  if (cloudWrap) {
-    const gSvg = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
-    if (cloudState.user) {
-      const dotColor = cloudState.status === 'synced' ? '#4A5530'
-        : (cloudState.status === 'syncing' ? '#E2A64B' : '#D7653A');
-      const statusLabel = cloudState.status === 'synced'
-        ? tr('Nuvem sincronizada', 'Cloud synced')
-        : (cloudState.status === 'syncing' ? tr('Sincronizando...', 'Syncing...') : tr('Offline / erro de sync', 'Offline / sync issue'));
-      const initial = (cloudState.user.displayName || cloudState.user.email || 'G').trim()[0].toUpperCase();
-      cloudWrap.innerHTML = `
-        <button type="button" id="btn-open-cloud-hub"
-          data-tip="${esc(`${cloudState.user.displayName || cloudState.user.email} · ${statusLabel}`)}"
-          class="nb-btn px-2 py-1.5 text-xs inline-flex items-center gap-1.5 relative">
-          ${cloudState.user.photoURL
-            ? `<img src="${esc(cloudState.user.photoURL)}" alt="" referrerpolicy="no-referrer" class="w-5 h-5 rounded-full border border-[#4E3626] object-cover" />`
-            : `<span class="w-5 h-5 rounded-full bg-[#F1D27A] border border-[#4E3626] inline-flex items-center justify-center text-xs font-black">${esc(initial)}</span>`}
-          <span class="w-2 h-2 rounded-full border border-[#FCF8F0]" style="background:${dotColor}" aria-hidden="true"></span>
-        </button>
-      `;
-    } else if (cloudState.configured && cloudState.supportedEnv) {
-      cloudWrap.innerHTML = `
-        <button type="button" id="btn-google-signin" ${cloudState.status === 'signing_in' ? 'disabled' : ''}
-          data-tip="${esc(tr('Entrar com Google para sincronizar suas partidas e decks na nuvem entre dispositivos.', 'Sign in with Google to sync your matches and decks across devices.'))}"
-          class="nb-btn px-2.5 py-2 text-xs inline-flex items-center gap-1.5">
-          ${gSvg}
-          <span>${cloudState.status === 'signing_in' ? tr('Entrando...', 'Signing in...') : tr('Entrar', 'Sign in')}</span>
-        </button>
-      `;
-    } else {
-      cloudWrap.innerHTML = '';
-    }
   }
 
   const themeBtn = document.getElementById('btn-theme-menu');

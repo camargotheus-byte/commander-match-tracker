@@ -58,6 +58,9 @@ export const state = {
   format: activeFormatKey,
   formatMenuOpen: false,
   dataHubOpen: false,
+  dataHubTab: 'account', // 'account' | 'feedback' (admin-only inbox)
+  dataHubFeedbackFilter: 'open', // 'open' | 'resolved' | 'all'
+  feedbackOpen: false,
   resetConfirmStep: 0,
   tab: 'overview',
   showFilters: false,

@@ -85,7 +85,7 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
   if (declineLossBtn) {
     const p = declinePlayerDefeat(declineLossBtn.dataset.lcDeclineLoss);
     render();
-    if (p) showToast(tr(`🛡️ ${p.name} continua vivo no jogo!`, `🛡️ ${p.name} stays in the game!`));
+    if (p) showToast(tr(`${p.name} continua vivo no jogo!`, `${p.name} stays in the game!`));
     return true;
   }
 
@@ -241,7 +241,7 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
   if (starterBtn) {
     const chosen = setStartingPlayer(Number(starterBtn.dataset.lcSetStarter), { syncActive: true });
     render();
-    if (chosen) showToast(tr(`👑 ${chosen.name} começa jogando!`, `👑 ${chosen.name} goes first!`));
+    if (chosen) showToast(tr(`${chosen.name} começa jogando!`, `${chosen.name} goes first!`));
     return true;
   }
 
@@ -262,7 +262,7 @@ export function handleLifeCounterClick(e, { render, onFinishLifeToReport, onExit
   if (e.target.closest('#btn-lc-random-player')) {
     const chosen = randomizeStartingPlayer();
     render();
-    if (chosen) showToast(tr(`🎲 ${chosen.name} começa jogando!`, `🎲 ${chosen.name} goes first!`));
+    if (chosen) showToast(tr(`${chosen.name} começa jogando!`, `${chosen.name} goes first!`));
     return true;
   }
 

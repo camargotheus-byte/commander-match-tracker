@@ -13,25 +13,7 @@ import {
   getTurnOrderPosition,
   formatClockSeconds
 } from './life-counter.service.js';
-
-function lcDieSvg(sides) {
-  if (sides === 4) {
-    return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,5 36,34 4,34"/><text x="20" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor" stroke="none">4</text></svg>';
-  }
-  if (sides === 6) {
-    return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="6" y="6" width="28" height="28" rx="4"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor" stroke="none">6</text></svg>';
-  }
-  if (sides === 8) {
-    return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,3 35,14 35,26 20,37 5,26 5,14"/><polyline points="5,14 20,26 35,14" stroke-width="1.4" opacity="0.5"/><text x="20" y="24" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor" stroke="none">8</text></svg>';
-  }
-  if (sides === 10) {
-    return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,3 36,18 20,37 4,18"/><line x1="4" y1="18" x2="36" y2="18" stroke-width="1.3" opacity="0.45"/><text x="20" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="currentColor" stroke="none">10</text></svg>';
-  }
-  if (sides === 12) {
-    return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,3 32,8 37,20 32,32 20,37 8,32 3,20 8,8"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="900" fill="currentColor" stroke="none">12</text></svg>';
-  }
-  return '<svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><polygon points="20,3 35,11 35,29 20,37 5,29 5,11"/><polygon points="20,9 30,27 10,27" stroke-width="1.3" opacity="0.45"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="900" fill="currentColor" stroke="none">20</text></svg>';
-}
+import { lcIcon, lcDieSvg } from './life-counter.icons.js';
 
 function lcFormatGameTimerDisplay(lc) {
   if (lc.gameTimerMinutes <= 0) {
@@ -110,33 +92,33 @@ function lcRenderQuadrant(slot, lc) {
 
   const emblemsHtml = [
     player.ignoreElimination && getLethalCondition(player) && !eliminated
-      ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#FCF8F0] text-[#4E3626] border border-[#4E3626]" title="${esc(tr('Imune à derrota (efeito de carta)', 'Cannot lose the game (card effect)'))}">🛡️ ${esc(tr('Vivo', 'Alive'))}</span>`
+      ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#FCF8F0] text-[#4E3626] border border-[#4E3626] inline-flex items-center gap-1" title="${esc(tr('Imune à derrota (efeito de carta)', 'Cannot lose the game (card effect)'))}">${lcIcon('shield', 12)}<span>${esc(tr('Vivo', 'Alive'))}</span></span>`
       : '',
-    lc.monarchId === player.id ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#F1D27A] text-[#4E3626] border border-[#4E3626]" title="${esc(tr('O Monarca', 'The Monarch'))}">👑</span>` : '',
-    lc.initiativeId === player.id ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#E2A64B] text-[#4E3626] border border-[#4E3626]" title="${esc(tr('A Iniciativa', 'The Initiative'))}">🛡️</span>` : '',
-    player.cityBlessing ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#C8CF7A] text-[#263117] border border-[#4E3626]" title="${esc(tr('Bênção da Cidade', "City's Blessing"))}">🏛️</span>` : '',
-    player.ringLevel > 0 ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#FCF8F0] text-[#4E3626] border border-[#4E3626]" title="${esc(tr('O Anel', 'The Ring'))}">💍${player.ringLevel}</span>` : ''
+    lc.monarchId === player.id ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#F1D27A] text-[#4E3626] border border-[#4E3626] inline-flex items-center justify-center" title="${esc(tr('O Monarca', 'The Monarch'))}">${lcIcon('crown', 12)}</span>` : '',
+    lc.initiativeId === player.id ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#E2A64B] text-[#4E3626] border border-[#4E3626] inline-flex items-center justify-center" title="${esc(tr('A Iniciativa', 'The Initiative'))}">${lcIcon('initiative', 12)}</span>` : '',
+    player.cityBlessing ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#C8CF7A] text-[#263117] border border-[#4E3626] inline-flex items-center justify-center" title="${esc(tr('Bênção da Cidade', "City's Blessing"))}">${lcIcon('temple', 12)}</span>` : '',
+    player.ringLevel > 0 ? `<span class="px-1.5 py-0.5 rounded-md text-xs font-black bg-[#FCF8F0] text-[#4E3626] border border-[#4E3626] inline-flex items-center gap-0.5" title="${esc(tr('O Anel', 'The Ring'))}">${lcIcon('ring', 12)}<span>${player.ringLevel}</span></span>` : ''
   ].filter(Boolean).join('');
 
   return `
     <div class="lc-quadrant ${spanClass} ${isActive && !eliminated ? 'lc-active-seat' : ''}"
       style="background:${tileBg};color:${textColor};">
       <div class="lc-inner ${rotClass} p-2.5 sm:p-3">
-        <!-- Top Utility Row: padded inward so center ☰ Hub button never overlaps corner badges -->
+        <!-- Top Utility Row: padded inward so center Hub button never overlaps corner badges -->
         <div class="flex items-center justify-between gap-1.5 z-20 relative ${rotClass === 'lc-rot-90' || rotClass === 'lc-rot-neg90' ? 'lc-rot-safe' : 'px-1'}">
           <div class="flex items-center gap-1 flex-wrap">
             ${lc.commanderDamageEnabled ? `
               <button type="button" data-lc-open-sheet="${esc(player.id)}"
                 class="px-2 py-1 rounded-lg text-xs font-black inline-flex items-center gap-1 cursor-pointer border-[1.5px] border-[#4E3626] ${maxCmd >= 21 ? 'bg-[#D7653A] text-[#FCF8F0]' : (maxCmd >= 14 ? 'bg-[#F1D27A] text-[#4E3626]' : (isBattery ? 'bg-[#26221D] text-[#F1D27A]' : 'bg-[#FCF8F0]/90 text-[#4E3626]'))}"
                 aria-label="${esc(tr(`Dano de comandante em ${player.name}`, `Commander damage on ${player.name}`))}">
-                <span>⚔️</span>
+                ${lcIcon('cmd', 13)}
                 <span class="tabular-nums">${maxCmd}</span>
               </button>
             ` : ''}
             ${lc.poisonEnabled ? `
               <button type="button" data-lc-open-sheet="${esc(player.id)}"
                 class="px-2 py-1 rounded-lg text-xs font-black inline-flex items-center gap-1 cursor-pointer border-[1.5px] border-[#4E3626] ${player.poison >= 10 ? 'bg-[#D7653A] text-[#FCF8F0]' : (isBattery ? 'bg-[#26221D] text-[#C8CF7A]' : 'bg-[#FCF8F0]/90 text-[#4E3626]')}">
-                <span>☠️</span>
+                ${lcIcon('poison', 13)}
                 <span class="tabular-nums">${player.poison}</span>
               </button>
             ` : ''}
@@ -148,7 +130,7 @@ function lcRenderQuadrant(slot, lc) {
               <button type="button" data-lc-pass-turn="1"
                 class="px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer border-2 border-[#4E3626] bg-[#F1D27A] text-[#4E3626] shadow-[2px_2px_0_#4E3626] inline-flex items-center gap-1">
                 <span>${lc.turnTimerEnabled ? formatClockSeconds(lc.turnElapsedSec) : `T${lc.turnNumber}`}</span>
-                <span>${esc(tr('Passar →', 'Pass →'))}</span>
+                <span class="inline-flex items-center gap-0.5">${esc(tr('Passar', 'Pass'))}${lcIcon('arrowRight', 12)}</span>
               </button>
             ` : (!eliminated ? `
               <button type="button" data-lc-toggle-ko="${esc(player.id)}"
@@ -189,7 +171,7 @@ function lcRenderQuadrant(slot, lc) {
               class="pointer-events-auto mt-1 px-2 py-0.5 rounded-md text-xs sm:text-sm font-black inline-flex items-center gap-1 max-w-full cursor-pointer hover:underline"
               style="color:${mutedColor};">
               <span class="px-1 rounded text-xs font-black" style="background:${accent.badge};color:${accent.badgeText};font-size:10px;">${orderPos}º</span>
-              ${isStarter ? '<span aria-hidden="true">👑</span>' : ''}
+              ${isStarter ? lcIcon('crown', 13) : ''}
               <span class="truncate max-w-[110px]">${esc(player.name)}</span>
             </button>
           </div>
@@ -216,12 +198,12 @@ function lcRenderQuadrant(slot, lc) {
           <div class="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 p-3 text-center"
             style="background:${isBattery ? 'rgba(10,10,10,0.82)' : 'rgba(78,54,38,0.72)'};backdrop-filter:blur(2px);">
             <div class="px-3.5 py-1.5 rounded-xl bg-[#D7653A] text-[#FCF8F0] border-2 border-[#FCF8F0] shadow-[4px_4px_0_#241610] -rotate-3">
-              <div class="text-base sm:text-lg font-black tracking-wide leading-none">☠️ ${esc(tr('DERROTADO · K.O.', 'DEFEATED · K.O.'))}</div>
+              <div class="text-base sm:text-lg font-black tracking-wide leading-none inline-flex items-center justify-center gap-1.5">${lcIcon('skull', 16)}<span>${esc(tr('DERROTADO · K.O.', 'DEFEATED · K.O.'))}</span></div>
               <div class="text-xs font-bold opacity-95 mt-0.5">${esc(player.name)} · ${esc(elimLabel)}</div>
             </div>
             <button type="button" data-lc-toggle-ko="${esc(player.id)}"
-              class="nb-btn px-3 py-1 text-xs bg-[#FCF8F0] text-[#4E3626]">
-              ↺ ${esc(tr('Reviver', 'Revive'))}
+              class="nb-btn px-3 py-1 text-xs bg-[#FCF8F0] text-[#4E3626] inline-flex items-center gap-1">
+              ${lcIcon('reset', 13)}<span>${esc(tr('Reviver', 'Revive'))}</span>
             </button>
           </div>
         ` : ''}
@@ -248,9 +230,9 @@ function lcRenderPlayerSheet(lc) {
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-4 h-4 rounded-full border-2 border-[#4E3626] shrink-0" style="background:${accent.dot}"></span>
             <span class="text-base font-black truncate">${esc(player.name)}</span>
-            <span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#F1D27A] border border-[#4E3626] tabular-nums">${player.life} ♥</span>
+            <span class="px-2 py-0.5 rounded-md text-xs font-black bg-[#F1D27A] border border-[#4E3626] tabular-nums inline-flex items-center gap-1">${player.life} ${lcIcon('heart', 12)}</span>
           </div>
-          <button type="button" id="btn-lc-close-sheet" class="nb-btn px-2.5 py-1 text-xs">✕</button>
+          <button type="button" id="btn-lc-close-sheet" class="nb-btn px-2 py-1 text-xs inline-flex items-center justify-center" aria-label="${esc(tr('Fechar', 'Close'))}">${lcIcon('close', 14)}</button>
         </div>
 
         <!-- Rename + Quick Actions (Starter & Manual K.O.) -->
@@ -263,12 +245,12 @@ function lcRenderPlayerSheet(lc) {
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-lc-set-starter="${player.seat}"
-              class="nb-btn ${isStarter ? 'nb-btn-yellow' : ''} py-1.5 px-2.5 text-xs">
-              👑 ${esc(isStarter ? tr('1º Jogador Ativo', 'Starting Player') : tr('Definir 1º a Jogar', 'Set Starting Player'))}
+              class="nb-btn ${isStarter ? 'nb-btn-yellow' : ''} py-1.5 px-2.5 text-xs inline-flex items-center justify-center gap-1.5">
+              ${lcIcon('crown', 13)}<span>${esc(isStarter ? tr('1º Jogador Ativo', 'Starting Player') : tr('Definir 1º a Jogar', 'Set Starting Player'))}</span>
             </button>
             <button type="button" data-lc-toggle-ko="${esc(player.id)}"
-              class="nb-btn ${eliminated ? 'nb-btn-green' : 'nb-btn-pink'} py-1.5 px-2.5 text-xs">
-              ${eliminated ? `↺ ${esc(tr('Reviver Jogador', 'Revive Player'))}` : `☠️ ${esc(tr('Marcar K.O.', 'Mark K.O.'))}`}
+              class="nb-btn ${eliminated ? 'nb-btn-green' : 'nb-btn-pink'} py-1.5 px-2.5 text-xs inline-flex items-center justify-center gap-1.5">
+              ${eliminated ? `${lcIcon('reset', 13)}<span>${esc(tr('Reviver Jogador', 'Revive Player'))}</span>` : `${lcIcon('skull', 13)}<span>${esc(tr('Marcar K.O.', 'Mark K.O.'))}</span>`}
             </button>
           </div>
         </div>
@@ -277,7 +259,7 @@ function lcRenderPlayerSheet(lc) {
         ${lc.poisonEnabled ? `
           <div class="nb-subtle p-3 flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-black">☠️ ${esc(tr('Marcadores de Veneno', 'Poison Counters'))}</div>
+              <div class="text-xs font-black inline-flex items-center gap-1.5">${lcIcon('poison', 14)}<span>${esc(tr('Marcadores de Veneno', 'Poison Counters'))}</span></div>
               <div class="text-xs text-muted font-medium">${esc(tr('10+ veneno = Derrotado (K.O.)', '10+ poison = Defeated (K.O.)'))}</div>
             </div>
             <div class="inline-flex items-center gap-1.5">
@@ -292,10 +274,10 @@ function lcRenderPlayerSheet(lc) {
         ${lc.commanderDamageEnabled ? `
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-black uppercase tracking-wide">⚔️ ${esc(tr('Dano de Comandante Individual', 'Individual Commander Damage'))}</span>
+              <span class="text-xs font-black uppercase tracking-wide inline-flex items-center gap-1.5">${lcIcon('cmd', 14)}<span>${esc(tr('Dano de Comandante Individual', 'Individual Commander Damage'))}</span></span>
               <button type="button" data-lc-toggle-flag="syncCmdToLife"
-                class="px-2 py-0.5 rounded-md text-xs font-extrabold border-[1.5px] border-[#4E3626] cursor-pointer ${lc.syncCmdToLife ? 'bg-[#C8CF7A] text-[#263117]' : 'bg-[#FCF8F0] text-muted'}">
-                ${lc.syncCmdToLife ? tr('✓ Desconta vida', '✓ Links to life') : tr('Só marcador', 'Tracker only')}
+                class="px-2 py-0.5 rounded-md text-xs font-extrabold border-[1.5px] border-[#4E3626] cursor-pointer inline-flex items-center gap-1 ${lc.syncCmdToLife ? 'bg-[#C8CF7A] text-[#263117]' : 'bg-[#FCF8F0] text-muted'}">
+                ${lc.syncCmdToLife ? `${lcIcon('check', 12)}<span>${esc(tr('Desconta vida', 'Links to life'))}</span>` : esc(tr('Só marcador', 'Tracker only'))}
               </button>
             </div>
             <div class="space-y-1.5">
@@ -340,8 +322,8 @@ function lcRenderHubDiceView(lc) {
   return `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs">← ${esc(tr('Voltar', 'Back'))}</button>
-        <span class="text-sm font-black">🎲 ${esc(tr('Moeda, Dados & Sorteio', 'Coin, Dice & Random'))}</span>
+        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">${lcIcon('arrowLeft', 13)}<span>${esc(tr('Voltar', 'Back'))}</span></button>
+        <span class="text-sm font-black inline-flex items-center gap-1.5">${lcIcon('dice', 15)}<span>${esc(tr('Moeda, Dados & Sorteio', 'Coin, Dice & Random'))}</span></span>
         <span class="w-12"></span>
       </div>
 
@@ -350,24 +332,24 @@ function lcRenderHubDiceView(lc) {
           <div class="text-xs font-black uppercase tracking-wider opacity-80">${esc(tr(res.labelPt, res.labelEn))}</div>
           <div class="text-3xl font-black tracking-tight">${esc(res.type === 'coin' ? tr(res.value, res.valueEn) : res.value)}</div>
           ${res.type === 'player' ? `
-            <div class="text-xs font-extrabold">👑 ${esc(tr('Já definido como 1º a jogar!', 'Set as starting player!'))}</div>
+            <div class="text-xs font-extrabold inline-flex items-center justify-center gap-1">${lcIcon('crown', 13)}<span>${esc(tr('Já definido como 1º a jogar!', 'Set as starting player!'))}</span></div>
           ` : ''}
         </div>
       ` : ''}
 
-      <!-- Top Row: Coin Toss + Random Player (exact Screenshot 2!) -->
+      <!-- Top Row: Coin Toss + Random Player -->
       <div class="grid grid-cols-2 gap-3">
         <button type="button" id="btn-lc-flip-coin" class="nb-btn p-4 flex flex-col items-center gap-2">
-          <span class="w-14 h-14 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-2xl">★</span>
+          <span class="w-14 h-14 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626]">${lcIcon('coin', 28)}</span>
           <span class="text-xs font-black">${esc(tr('Cara ou Coroa', 'Coin Toss'))}</span>
         </button>
         <button type="button" id="btn-lc-random-player" class="nb-btn p-4 flex flex-col items-center gap-2">
-          <span class="w-14 h-14 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-2xl">👤</span>
+          <span class="w-14 h-14 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626]">${lcIcon('user', 28)}</span>
           <span class="text-xs font-black">${esc(tr('Jogador Aleatório', 'Random Player'))}</span>
         </button>
       </div>
 
-      <!-- 6 Polyhedral Dice Grid: d4, d6, d8, d10, d12, d20 (exact Screenshot 2!) -->
+      <!-- 6 Polyhedral Dice Grid: d4, d6, d8, d10, d12, d20 -->
       <div class="grid grid-cols-3 gap-2.5">
         ${[4, 6, 8, 10, 12, 20].map(s => `
           <button type="button" data-lc-roll-die="${s}" class="nb-btn p-3 flex flex-col items-center gap-1">
@@ -384,17 +366,17 @@ function lcRenderHubTokensView(lc) {
   return `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs">← ${esc(tr('Voltar', 'Back'))}</button>
-        <span class="text-sm font-black">🏅 ${esc(tr('Emblemas & Tokens da Mesa', 'Table Tokens & Emblems'))}</span>
+        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">${lcIcon('arrowLeft', 13)}<span>${esc(tr('Voltar', 'Back'))}</span></button>
+        <span class="text-sm font-black inline-flex items-center gap-1.5">${lcIcon('token', 15)}<span>${esc(tr('Emblemas & Tokens da Mesa', 'Table Tokens & Emblems'))}</span></span>
         <span class="w-12"></span>
       </div>
 
-      <!-- 2x2 Medallions Grid (exact Screenshot 3: The Monarch, The Initiative, City's Blessing, The Ring) -->
+      <!-- 2x2 Medallions Grid (The Monarch, The Initiative, City's Blessing, The Ring) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <!-- The Monarch -->
         <div class="nb-subtle p-3 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="w-10 h-10 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-lg shrink-0">👑</span>
+            <span class="w-10 h-10 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626] shrink-0">${lcIcon('crown', 20)}</span>
             <div>
               <div class="text-xs font-black">${esc(tr('O Monarca', 'The Monarch'))}</div>
               <div class="text-xs text-muted font-medium">${esc(tr('Exclusivo (1 jogador)', 'Exclusive (1 player)'))}</div>
@@ -411,7 +393,7 @@ function lcRenderHubTokensView(lc) {
         <!-- The Initiative -->
         <div class="nb-subtle p-3 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="w-10 h-10 rounded-full bg-[#E2A64B] border-2 border-[#4E3626] flex items-center justify-center text-lg shrink-0">🛡️</span>
+            <span class="w-10 h-10 rounded-full bg-[#E2A64B] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626] shrink-0">${lcIcon('initiative', 20)}</span>
             <div>
               <div class="text-xs font-black">${esc(tr('A Iniciativa', 'The Initiative'))}</div>
               <div class="text-xs text-muted font-medium">${esc(tr('Exclusivo (1 jogador)', 'Exclusive (1 player)'))}</div>
@@ -428,7 +410,7 @@ function lcRenderHubTokensView(lc) {
         <!-- City's Blessing -->
         <div class="nb-subtle p-3 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="w-10 h-10 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-lg shrink-0">🏛️</span>
+            <span class="w-10 h-10 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-[#263117] shrink-0">${lcIcon('temple', 20)}</span>
             <div>
               <div class="text-xs font-black">${esc(tr('Bênção da Cidade', "City's Blessing"))}</div>
               <div class="text-xs text-muted font-medium">${esc(tr('Ascend · por jogador', 'Ascend · per player'))}</div>
@@ -445,7 +427,7 @@ function lcRenderHubTokensView(lc) {
         <!-- The Ring -->
         <div class="nb-subtle p-3 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="w-10 h-10 rounded-full bg-[#FCF8F0] border-2 border-[#4E3626] flex items-center justify-center text-lg shrink-0">💍</span>
+            <span class="w-10 h-10 rounded-full bg-[#FCF8F0] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626] shrink-0">${lcIcon('ring', 20)}</span>
             <div>
               <div class="text-xs font-black">${esc(tr('O Anel (Ring Tempts)', 'The Ring'))}</div>
               <div class="text-xs text-muted font-medium">${esc(tr('Toque para subir nível (0–4)', 'Tap to cycle level (0–4)'))}</div>
@@ -467,8 +449,8 @@ function lcRenderHubSetupView(lc) {
   return `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs">← ${esc(tr('Voltar', 'Back'))}</button>
-        <span class="text-sm font-black">⚙ ${esc(tr('Configurar Mesa', 'Table Setup'))}</span>
+        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">${lcIcon('arrowLeft', 13)}<span>${esc(tr('Voltar', 'Back'))}</span></button>
+        <span class="text-sm font-black inline-flex items-center gap-1.5">${lcIcon('gear', 15)}<span>${esc(tr('Configurar Mesa', 'Table Setup'))}</span></span>
         <span class="w-12"></span>
       </div>
 
@@ -489,7 +471,7 @@ function lcRenderHubSetupView(lc) {
         <div class="grid grid-cols-3 gap-2">
           ${[20, 30, 40].map(val => `
             <button type="button" data-lc-set-life="${val}"
-              class="nb-btn ${lc.startingLife === val ? 'nb-btn-yellow' : ''} py-2 text-sm tabular-nums">${val} ♥</button>
+              class="nb-btn ${lc.startingLife === val ? 'nb-btn-yellow' : ''} py-2 text-sm tabular-nums inline-flex items-center justify-center gap-1">${val} ${lcIcon('heart', 13)}</button>
           `).join('')}
         </div>
       </div>
@@ -497,8 +479,8 @@ function lcRenderHubSetupView(lc) {
       <!-- Starting Player -->
       <div class="nb-subtle p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black uppercase tracking-wider text-muted">👑 ${esc(tr('Jogador Inicial', 'Starting Player'))}</span>
-          <button type="button" id="btn-lc-random-player" class="nb-btn px-2.5 py-1 text-xs">🎲 ${esc(tr('Sortear', 'Roll'))}</button>
+          <span class="text-xs font-black uppercase tracking-wider text-muted inline-flex items-center gap-1">${lcIcon('crown', 13)}<span>${esc(tr('Jogador Inicial', 'Starting Player'))}</span></span>
+          <button type="button" id="btn-lc-random-player" class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">${lcIcon('dice', 13)}<span>${esc(tr('Sortear', 'Roll'))}</span></button>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${lc.players.map((p, idx) => `
@@ -510,7 +492,7 @@ function lcRenderHubSetupView(lc) {
 
       <!-- Seat Orientation -->
       <div class="nb-subtle p-3 space-y-2">
-        <div class="text-xs font-black uppercase tracking-wider text-muted">📱 ${esc(tr('Orientação dos Cards na Mesa', 'Tabletop Card Orientation'))}</div>
+        <div class="text-xs font-black uppercase tracking-wider text-muted inline-flex items-center gap-1">${lcIcon('layout', 13)}<span>${esc(tr('Orientação dos Cards na Mesa', 'Tabletop Card Orientation'))}</span></div>
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-lc-layout="tabletop" class="nb-btn ${lc.layoutMode === 'tabletop' ? 'nb-btn-yellow' : ''} py-1.5 px-1 text-xs">${esc(tr('4 Lados (±90°)', '4-Side (±90°)'))}</button>
           <button type="button" data-lc-layout="face2face" class="nb-btn ${lc.layoutMode === 'face2face' ? 'nb-btn-yellow' : ''} py-1.5 px-1 text-xs">${esc(tr('Frente (180°)', 'Facing (180°)'))}</button>
@@ -525,15 +507,15 @@ function lcRenderHubHistoryView(lc) {
   return `
     <div class="space-y-3">
       <div class="flex items-center justify-between">
-        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs">← ${esc(tr('Voltar', 'Back'))}</button>
-        <span class="text-sm font-black">📜 ${esc(tr('Histórico da Partida', 'Game History'))}</span>
+        <button type="button" data-lc-hub-view="main" class="nb-btn px-2.5 py-1 text-xs inline-flex items-center gap-1">${lcIcon('arrowLeft', 13)}<span>${esc(tr('Voltar', 'Back'))}</span></button>
+        <span class="text-sm font-black inline-flex items-center gap-1.5">${lcIcon('history', 15)}<span>${esc(tr('Histórico da Partida', 'Game History'))}</span></span>
         <span class="text-xs font-bold text-muted">${lc.historyLog.length}</span>
       </div>
       ${lc.historyLog.length ? `
         <div class="max-h-72 overflow-y-auto scroll-thin space-y-1.5 pr-1">
           ${lc.historyLog.map(item => `
             <div class="px-2.5 py-1.5 rounded-lg bg-[#F3ECE0] border border-[#4E3626]/40 flex items-center justify-between gap-2 text-xs">
-              <span class="font-bold">${esc(item.icon)} ${esc(tr(item.pt, item.en))}</span>
+              <span class="font-bold inline-flex items-center gap-1.5 min-w-0">${lcIcon(item.icon, 13)}<span class="truncate">${esc(tr(item.pt, item.en))}</span></span>
               <span class="text-xs font-mono text-muted shrink-0">T${item.turn} · ${esc(item.t)}</span>
             </div>
           `).join('')}
@@ -552,11 +534,11 @@ function lcRenderCenterHubModal(lc) {
   const view = lcUiState.hubSubView;
   const activePlayer = lc.players[lc.activePlayerIndex] || lc.players[0];
 
-  const renderToggleRow = (flag, label, extraHtml = '') => {
+  const renderToggleRow = (flag, iconName, label, extraHtml = '') => {
     const on = Boolean(lc[flag]);
     return `
       <div class="px-3 py-2.5 rounded-xl bg-[#F3ECE0] border-[1.5px] border-[#4E3626] flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold">${label}</span>
+        <span class="text-xs font-extrabold inline-flex items-center gap-1.5">${lcIcon(iconName, 14)}<span>${label}</span></span>
         <div class="inline-flex items-center gap-2 shrink-0">
           ${extraHtml}
           <button type="button" data-lc-toggle-flag="${flag}" role="switch" aria-checked="${on ? 'true' : 'false'}"
@@ -573,22 +555,22 @@ function lcRenderCenterHubModal(lc) {
   else if (view === 'history') bodyHtml = lcRenderHubHistoryView(lc);
   else {
     bodyHtml = `
-      <!-- 4 Top Icon Actions (exact Screenshot 4 row!) -->
+      <!-- 4 Top Icon Actions -->
       <div class="grid grid-cols-4 gap-2">
         <button type="button" data-lc-hub-view="setup" class="nb-btn p-2.5 flex flex-col items-center gap-1 text-center">
-          <span class="w-10 h-10 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-lg">⚙</span>
+          <span class="w-10 h-10 rounded-full bg-[#F1D27A] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626]">${lcIcon('gear', 19)}</span>
           <span class="text-xs font-black leading-tight">${esc(tr('Mesa', 'Setup'))}</span>
         </button>
         <button type="button" data-lc-hub-view="tokens" class="nb-btn p-2.5 flex flex-col items-center gap-1 text-center">
-          <span class="w-10 h-10 rounded-full bg-[#E2A64B] border-2 border-[#4E3626] flex items-center justify-center text-lg">🏅</span>
+          <span class="w-10 h-10 rounded-full bg-[#E2A64B] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626]">${lcIcon('token', 19)}</span>
           <span class="text-xs font-black leading-tight">${esc(tr('Tokens', 'Tokens'))}</span>
         </button>
         <button type="button" data-lc-hub-view="dice" class="nb-btn p-2.5 flex flex-col items-center gap-1 text-center">
-          <span class="w-10 h-10 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-lg">🎲</span>
+          <span class="w-10 h-10 rounded-full bg-[#C8CF7A] border-2 border-[#4E3626] flex items-center justify-center text-[#263117]">${lcIcon('dice', 19)}</span>
           <span class="text-xs font-black leading-tight">${esc(tr('Dados', 'Dice'))}</span>
         </button>
         <button type="button" data-lc-hub-view="history" class="nb-btn p-2.5 flex flex-col items-center gap-1 text-center">
-          <span class="w-10 h-10 rounded-full bg-[#FCF8F0] border-2 border-[#4E3626] flex items-center justify-center text-lg">📜</span>
+          <span class="w-10 h-10 rounded-full bg-[#FCF8F0] border-2 border-[#4E3626] flex items-center justify-center text-[#4E3626]">${lcIcon('history', 19)}</span>
           <span class="text-xs font-black leading-tight">${esc(tr('Log', 'History'))}</span>
         </button>
       </div>
@@ -601,55 +583,56 @@ function lcRenderCenterHubModal(lc) {
         </div>
         <div class="inline-flex items-center gap-1.5">
           <button type="button" id="btn-lc-undo-turn" ${lc.turnHistory.length ? '' : 'disabled'}
-            class="nb-btn px-2 py-1 text-xs ${lc.turnHistory.length ? '' : 'opacity-40 cursor-not-allowed'}">↶</button>
-          <button type="button" data-lc-pass-turn="1" class="nb-btn nb-btn-yellow px-3 py-1 text-xs">${esc(tr('Passar Turno →', 'Pass Turn →'))}</button>
+            aria-label="${esc(tr('Desfazer turno', 'Undo turn'))}"
+            class="nb-btn px-2 py-1 text-xs inline-flex items-center justify-center ${lc.turnHistory.length ? '' : 'opacity-40 cursor-not-allowed'}">${lcIcon('undo', 13)}</button>
+          <button type="button" data-lc-pass-turn="1" class="nb-btn nb-btn-yellow px-3 py-1 text-xs inline-flex items-center gap-1"><span>${esc(tr('Passar Turno', 'Pass Turn'))}</span>${lcIcon('arrowRight', 13)}</button>
         </div>
       </div>
 
-      <!-- Game Settings (exact Screenshot 4!) -->
+      <!-- Game Settings -->
       <div class="space-y-2">
         <div class="text-xs font-black uppercase tracking-wider text-muted">${esc(tr('Configurações da Partida', 'Game Settings'))}</div>
-        ${renderToggleRow('commanderDamageEnabled', `⚔️ ${esc(tr('Dano de Comandante', 'Commander Damage'))}`)}
+        ${renderToggleRow('commanderDamageEnabled', 'cmd', esc(tr('Dano de Comandante', 'Commander Damage')))}
         <div class="grid grid-cols-2 gap-2">
-          ${renderToggleRow('poisonEnabled', `☠️ ${esc(tr('Veneno', 'Poison'))}`)}
-          ${renderToggleRow('dayNightEnabled', `${lc.dayNightState === 'night' ? '🌙' : '☀️'} ${esc(tr('Dia / Noite', 'Day / Night'))}`)}
+          ${renderToggleRow('poisonEnabled', 'poison', esc(tr('Veneno', 'Poison')))}
+          ${renderToggleRow('dayNightEnabled', lc.dayNightState === 'night' ? 'moon' : 'sun', esc(tr('Dia / Noite', 'Day / Night')))}
         </div>
       </div>
 
-      <!-- Battery Settings (exact Screenshot 4!) -->
+      <!-- Battery Settings -->
       <div class="space-y-2">
         <div class="text-xs font-black uppercase tracking-wider text-muted">${esc(tr('Bateria', 'Battery Settings'))}</div>
-        ${renderToggleRow('batterySaver', `🔋 ${esc(tr('Modo Economia de Bateria (OLED)', 'Battery Saving Mode (OLED)'))}`)}
+        ${renderToggleRow('batterySaver', 'battery', esc(tr('Modo Economia de Bateria (OLED)', 'Battery Saving Mode (OLED)')))}
       </div>
 
-      <!-- Global Timer (exact Screenshot 4!) -->
+      <!-- Global Timer -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-black uppercase tracking-wider text-muted">${esc(tr('Cronômetros', 'Global Timer'))}</span>
           ${(lc.turnTimerEnabled || lc.gameTimerEnabled) ? `
-            <button type="button" data-lc-toggle-flag="timersPaused" class="px-2 py-0.5 rounded-md text-xs font-black border border-[#4E3626] bg-[#FCF8F0] cursor-pointer">
-              ${lc.timersPaused ? tr('▶ Retomar', '▶ Resume') : tr('⏸ Pausar', '⏸ Pause')}
+            <button type="button" data-lc-toggle-flag="timersPaused" class="px-2 py-0.5 rounded-md text-xs font-black border border-[#4E3626] bg-[#FCF8F0] cursor-pointer inline-flex items-center gap-1">
+              ${lc.timersPaused ? `${lcIcon('play', 11)}<span>${esc(tr('Retomar', 'Resume'))}</span>` : `${lcIcon('pause', 11)}<span>${esc(tr('Pausar', 'Pause'))}</span>`}
             </button>
           ` : ''}
         </div>
-        ${renderToggleRow('turnTimerEnabled', `⏱ ${esc(tr('Cronômetro de Turno', 'Turn Timers'))}`,
+        ${renderToggleRow('turnTimerEnabled', 'stopwatch', esc(tr('Cronômetro de Turno', 'Turn Timers')),
           lc.turnTimerEnabled ? `<span class="text-xs font-mono font-black px-2 py-0.5 rounded bg-[#FCF8F0] border border-[#4E3626]">${formatClockSeconds(lc.turnElapsedSec)}</span>` : '')}
-        ${renderToggleRow('gameTimerEnabled', `⏳ ${esc(tr('Tempo da Partida', 'Game Timer'))}`,
+        ${renderToggleRow('gameTimerEnabled', 'hourglass', esc(tr('Tempo da Partida', 'Game Timer')),
           `<button type="button" id="btn-lc-cycle-game-mins" class="px-2 py-0.5 rounded-md text-xs font-black bg-[#FCF8F0] border border-[#4E3626] cursor-pointer">${esc(lcDurationLabel(lc.gameTimerMinutes))}</button>`)}
       </div>
 
       <!-- Footer Actions (Report to Bilio + Restart + Exit back to Bilio!) -->
       <div class="pt-2 border-t-2 border-[#4E3626]/20 space-y-2">
-        <button type="button" id="btn-lc-finish-report" class="nb-btn nb-btn-green w-full py-2 text-xs">
-          ✓ ${esc(tr('Finalizar & Reportar Partida no Bilio', 'Finish & Report Match in Bilio'))}
+        <button type="button" id="btn-lc-finish-report" class="nb-btn nb-btn-green w-full py-2 text-xs inline-flex items-center justify-center gap-1.5">
+          ${lcIcon('check', 14)}<span>${esc(tr('Finalizar & Reportar Partida no Bilio', 'Finish & Report Match in Bilio'))}</span>
         </button>
         <div class="grid grid-cols-2 gap-2">
           ${lcUiState.confirmReset ? `
             <button type="button" id="btn-lc-reset-confirm" class="nb-btn nb-btn-pink py-2 text-xs">${esc(tr('Confirmar Reset?', 'Confirm Reset?'))}</button>
           ` : `
-            <button type="button" id="btn-lc-reset-ask" class="nb-btn py-2 text-xs">↻ ${esc(tr('Reiniciar Jogo', 'Restart Game'))}</button>
+            <button type="button" id="btn-lc-reset-ask" class="nb-btn py-2 text-xs inline-flex items-center justify-center gap-1.5">${lcIcon('reset', 13)}<span>${esc(tr('Reiniciar Jogo', 'Restart Game'))}</span></button>
           `}
-          <button type="button" id="btn-lc-exit-app" class="nb-btn nb-btn-yellow py-2 text-xs">← ${esc(tr('Sair para o Bilio', 'Back to Bilio'))}</button>
+          <button type="button" id="btn-lc-exit-app" class="nb-btn nb-btn-yellow py-2 text-xs inline-flex items-center justify-center gap-1.5">${lcIcon('arrowLeft', 13)}<span>${esc(tr('Sair para o Bilio', 'Back to Bilio'))}</span></button>
         </div>
       </div>
     `;
@@ -660,11 +643,11 @@ function lcRenderCenterHubModal(lc) {
       <div class="nb-card w-full max-w-md max-h-[92dvh] overflow-y-auto scroll-thin p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#4E3626]">
           <button type="button" id="btn-lc-exit-app" class="nb-btn nb-btn-yellow px-2.5 py-1 text-xs inline-flex items-center gap-1">
-            <span>←</span>
+            ${lcIcon('arrowLeft', 13)}
             <span>Bilio</span>
           </button>
           <span class="text-sm font-black tracking-tight">${esc(tr('Hub da Mesa', 'Table Hub'))} · ${lc.playerCount}P (${lc.startingLife})</span>
-          <button type="button" id="btn-lc-close-hub" class="nb-btn px-2.5 py-1 text-xs">✕</button>
+          <button type="button" id="btn-lc-close-hub" class="nb-btn px-2 py-1 text-xs inline-flex items-center justify-center" aria-label="${esc(tr('Fechar Hub', 'Close Hub'))}">${lcIcon('close', 14)}</button>
         </div>
         ${bodyHtml}
       </div>
@@ -688,7 +671,7 @@ function lcRenderLossConfirmModal(lc) {
     <div id="lc-loss-backdrop" class="fixed inset-0 z-[95] bg-[#241610]/75 flex items-center justify-center p-4">
       <div class="nb-card w-full max-w-sm p-5 text-center space-y-4">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#F1D27A] border-2 border-[#4E3626]">
-          <span>⚠️</span>
+          ${lcIcon('alert', 14)}
           <span>${esc(reasonText)}</span>
         </div>
         <div class="space-y-1.5">
@@ -702,12 +685,12 @@ function lcRenderLossConfirmModal(lc) {
         </div>
         <div class="grid grid-cols-1 gap-2 pt-1">
           <button type="button" id="btn-lc-confirm-loss" data-lc-confirm-loss="${esc(player.id)}" data-lc-confirm-reason="${esc(reason)}"
-            class="nb-btn nb-btn-pink py-2.5 px-4 text-sm">
-            ☠️ ${esc(tr('Sim, Derrotado (K.O.)', 'Yes, Defeated (K.O.)'))}
+            class="nb-btn nb-btn-pink py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5">
+            ${lcIcon('skull', 15)}<span>${esc(tr('Sim, Derrotado (K.O.)', 'Yes, Defeated (K.O.)'))}</span>
           </button>
           <button type="button" id="btn-lc-decline-loss" data-lc-decline-loss="${esc(player.id)}"
-            class="nb-btn nb-btn-green py-2.5 px-4 text-sm">
-            🛡️ ${esc(tr('Não, continuo vivo', 'No, still alive'))}
+            class="nb-btn nb-btn-green py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5">
+            ${lcIcon('shield', 15)}<span>${esc(tr('Não, continuo vivo', 'No, still alive'))}</span>
           </button>
         </div>
       </div>
@@ -722,7 +705,7 @@ function lcRenderVictoryReportModal(lc) {
     <div id="lc-victory-backdrop" class="fixed inset-0 z-[92] bg-[#241610]/75 flex items-center justify-center p-4">
       <div class="nb-card w-full max-w-sm p-5 text-center space-y-4">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#C8CF7A] text-[#263117] border-2 border-[#4E3626]">
-          <span>🏆</span>
+          ${lcIcon('trophy', 14)}
           <span>${esc(tr('FIM DE PARTIDA', 'MATCH COMPLETE'))}</span>
         </div>
         <div class="space-y-1">
@@ -737,15 +720,15 @@ function lcRenderVictoryReportModal(lc) {
         <div class="flex items-center justify-center gap-2 text-xs font-black">
           <span class="px-2.5 py-1 rounded-lg bg-[#F3ECE0] border border-[#4E3626] tabular-nums">Turno ${lc.turnNumber}</span>
           <span class="px-2.5 py-1 rounded-lg bg-[#F3ECE0] border border-[#4E3626] tabular-nums">${lc.playerCount}P</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#F1D27A] border border-[#4E3626] tabular-nums">${winner.life} ♥</span>
+          <span class="px-2.5 py-1 rounded-lg bg-[#F1D27A] border border-[#4E3626] tabular-nums inline-flex items-center gap-1">${winner.life} ${lcIcon('heart', 12)}</span>
         </div>
         <div class="space-y-2 pt-1">
-          <button type="button" id="btn-lc-finish-report" class="nb-btn nb-btn-green w-full py-2.5 px-4 text-sm">
-            ✓ ${esc(tr('Reportar Partida no Bilio', 'Report Match in Bilio'))}
+          <button type="button" id="btn-lc-finish-report" class="nb-btn nb-btn-green w-full py-2.5 px-4 text-sm inline-flex items-center justify-center gap-1.5">
+            ${lcIcon('check', 15)}<span>${esc(tr('Reportar Partida no Bilio', 'Report Match in Bilio'))}</span>
           </button>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btn-lc-reset-confirm" class="nb-btn nb-btn-yellow py-2 text-xs">
-              ↻ ${esc(tr('Nova Partida', 'New Game'))}
+            <button type="button" id="btn-lc-reset-confirm" class="nb-btn nb-btn-yellow py-2 text-xs inline-flex items-center justify-center gap-1">
+              ${lcIcon('reset', 13)}<span>${esc(tr('Nova Partida', 'New Game'))}</span>
             </button>
             <button type="button" id="btn-lc-dismiss-victory" class="nb-btn py-2 text-xs">
               ${esc(tr('Continuar na mesa', 'Stay on table'))}
@@ -771,25 +754,25 @@ export function renderLifeCounter() {
       ${lc.dayNightEnabled ? `
         <button type="button" id="btn-lc-daynight"
           style="position:fixed;top:50%;left:calc(50% - 74px);transform:translate(-50%,-50%);z-index:74;"
-          class="px-2.5 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer ${lc.dayNightState === 'night' ? 'bg-[#2B2738] text-[#F1D27A]' : 'bg-[#F1D27A] text-[#4E3626]'}">
-          ${lc.dayNightState === 'night' ? `🌙 ${esc(tr('Noite', 'Night'))}` : `☀️ ${esc(tr('Dia', 'Day'))}`}
+          class="px-2.5 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer inline-flex items-center gap-1 ${lc.dayNightState === 'night' ? 'bg-[#2B2738] text-[#F1D27A]' : 'bg-[#F1D27A] text-[#4E3626]'}">
+          ${lc.dayNightState === 'night' ? `${lcIcon('moon', 13)}<span>${esc(tr('Noite', 'Night'))}</span>` : `${lcIcon('sun', 13)}<span>${esc(tr('Dia', 'Day'))}</span>`}
         </button>
       ` : ''}
       ${soleWinner && lcUiState.victoryPromptDismissed ? `
         <button type="button" id="btn-lc-reopen-victory"
           style="position:fixed;top:50%;left:calc(50% + 92px);transform:translate(-50%,-50%);z-index:74;"
-          class="px-3 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] bg-[#C8CF7A] text-[#263117] cursor-pointer">
-          🏆 ${esc(tr('Reportar', 'Report'))}
+          class="px-3 py-1 rounded-full text-xs font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] bg-[#C8CF7A] text-[#263117] cursor-pointer inline-flex items-center gap-1">
+          ${lcIcon('trophy', 13)}<span>${esc(tr('Reportar', 'Report'))}</span>
         </button>
       ` : (lc.gameTimerEnabled ? `
         <button type="button" id="btn-lc-open-hub"
           style="position:fixed;top:50%;left:calc(50% + 78px);transform:translate(-50%,-50%);z-index:74;"
-          class="px-2.5 py-1 rounded-full text-xs font-mono font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer ${lc.batterySaver ? 'bg-[#1B1917] text-[#F1D27A]' : 'bg-[#FCF8F0] text-[#4E3626]'}">
-          ⏳ ${lcFormatGameTimerDisplay(lc)}
+          class="px-2.5 py-1 rounded-full text-xs font-mono font-black border-2 border-[#4E3626] shadow-[2px_2px_0_#4E3626] cursor-pointer inline-flex items-center gap-1 ${lc.batterySaver ? 'bg-[#1B1917] text-[#F1D27A]' : 'bg-[#FCF8F0] text-[#4E3626]'}">
+          ${lcIcon('hourglass', 13)}<span>${lcFormatGameTimerDisplay(lc)}</span>
         </button>
       ` : '')}
 
-      <!-- Center Floating Bilio Hub Button (☰ — exact Screenshot 1 centerpiece!) -->
+      <!-- Center Floating Bilio Hub Button -->
       <button type="button" id="btn-lc-open-hub" class="lc-center-hub-btn"
         aria-label="${esc(tr('Abrir Hub do Bilio e Menu da Mesa', 'Open Bilio Hub & Table Menu'))}">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">

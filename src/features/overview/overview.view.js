@@ -25,18 +25,18 @@ export function renderKPIs(filtered) {
   updateHeaderScope(filtered);
 
   const kpi1Tip = esc(tr(
-    `<strong>Total de Partidas</strong><br/>${s.total} partidas no recorte atual distribuídas entre ${decks.length} decks: ${s.w} vitória(s), ${s.l} derrota(s)${s.d ? ` e ${s.d} empate(s)` : ''}.`,
-    `<strong>Total Matches</strong><br/>${s.total} matches in the current filter across ${decks.length} decks: ${s.w} win(s), ${s.l} loss(es)${s.d ? ` and ${s.d} draw(s)` : ''}.`
+    `<strong>Total de Partidas</strong><br/>${s.total} partidas no recorte atual distribuídas entre ${decks.length} decks: ${s.w} vitória(s), ${s.l} derrota(s)${s.d ? ` e ${s.d} empate(s)` : ''}.<br/><em>Clique para abrir o Histórico completo</em>`,
+    `<strong>Total Matches</strong><br/>${s.total} matches in the current filter across ${decks.length} decks: ${s.w} win(s), ${s.l} loss(es)${s.d ? ` and ${s.d} draw(s)` : ''}.<br/><em>Click to open full History</em>`
   ));
   const kpi2Tip = esc(s.total
     ? tr(
-        `<strong>Taxa de Vitória Global</strong><br/>Você venceu ${fmtPct(s.wr)} das partidas (${s.w}/${s.total}), ficando <strong>${deltaSign}${deltaPP} pontos percentuais</strong> ${s.delta >= 0 ? 'acima' : 'abaixo'} da probabilidade base de vitória (${fmtPct(s.expWr)}) para o tamanho real das mesas jogadas.`,
-        `<strong>Global Win Rate</strong><br/>You won ${fmtPct(s.wr)} of games (${s.w}/${s.total}), which is <strong>${deltaSign}${deltaPP} percentage points</strong> ${s.delta >= 0 ? 'above' : 'below'} the base win probability (${fmtPct(s.expWr)}) for the pod sizes played.`
+        `<strong>Taxa de Vitória Global</strong><br/>Você venceu ${fmtPct(s.wr)} das partidas (${s.w}/${s.total}), ficando <strong>${deltaSign}${deltaPP} pontos percentuais</strong> ${s.delta >= 0 ? 'acima' : 'abaixo'} da probabilidade base de vitória (${fmtPct(s.expWr)}) para o tamanho real das mesas jogadas.<br/><em>Clique para abrir a análise em Performance</em>`,
+        `<strong>Global Win Rate</strong><br/>You won ${fmtPct(s.wr)} of games (${s.w}/${s.total}), which is <strong>${deltaSign}${deltaPP} percentage points</strong> ${s.delta >= 0 ? 'above' : 'below'} the base win probability (${fmtPct(s.expWr)}) for the pod sizes played.<br/><em>Click to open Performance analytics</em>`
       )
-    : tr('Taxa de vitória no recorte filtrado.', 'Win rate in the current filter.'));
+    : tr('Taxa de vitória no recorte filtrado. Clique para abrir Performance.', 'Win rate in the current filter. Click to open Performance.'));
   const kpi3Tip = esc(tr(
-    `<strong>Sequências (Streaks)</strong><br/>Melhor sequência: <strong>${s.bestWin} vitória(s) seguidas</strong>.<br/>Pior sequência: <strong>${s.worstLoss} derrota(s) seguidas</strong>.<br/>Sequência atual: <strong>${s.currentStreakLabel}</strong>.`,
-    `<strong>Streaks</strong><br/>Best streak: <strong>${s.bestWin} consecutive win(s)</strong>.<br/>Worst streak: <strong>${s.worstLoss} consecutive loss(es)</strong>.<br/>Current streak: <strong>${s.currentStreakLabel}</strong>.`
+    `<strong>Sequências (Streaks)</strong><br/>Melhor sequência: <strong>${s.bestWin} vitória(s) seguidas</strong>.<br/>Pior sequência: <strong>${s.worstLoss} derrota(s) seguidas</strong>.<br/>Sequência atual: <strong>${s.currentStreakLabel}</strong>.<br/><em>Clique para ver a Forma Recente e curva acumulada</em>`,
+    `<strong>Streaks</strong><br/>Best streak: <strong>${s.bestWin} consecutive win(s)</strong>.<br/>Worst streak: <strong>${s.worstLoss} consecutive loss(es)</strong>.<br/>Current streak: <strong>${s.currentStreakLabel}</strong>.<br/><em>Click to jump to Recent Form & cumulative curve</em>`
   ));
   const kpi4Tip = esc(topDeck
     ? tr(
@@ -54,9 +54,9 @@ export function renderKPIs(filtered) {
   const strip = document.getElementById('kpi-strip');
   if (!strip) return;
   strip.innerHTML = `
-    <div class="nb-folder" data-tip="${kpi1Tip}">
+    <button type="button" data-kpi-action="history" class="nb-folder nb-folder-clickable" data-tip="${kpi1Tip}">
       <div class="nb-folder-tab" style="background:#E2A64B"></div>
-      <div class="nb-folder-body p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="nb-folder-body w-full p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
           <div class="nb-icon-box" style="background:#E2A64B; color:#4E3626">${ICONS.folder}</div>
           <div class="min-w-0">
@@ -65,7 +65,7 @@ export function renderKPIs(filtered) {
           </div>
         </div>
         <div class="flex items-center justify-between gap-1 flex-wrap pt-1 border-t-2 border-[#F3ECE0]">
-          <span class="text-xs font-extrabold">${tr('Partidas', 'Matches')}</span>
+          <span class="text-xs font-extrabold">${tr('Partidas', 'Matches')} <span class="opacity-60">→</span></span>
           <div class="flex items-center gap-1 text-xs tabular-nums">
             <span class="px-1.5 py-0.2 rounded badge-win">${s.w}${resCodeDisp('V')}</span>
             <span class="px-1.5 py-0.2 rounded badge-loss">${s.l}${resCodeDisp('D')}</span>
@@ -73,11 +73,11 @@ export function renderKPIs(filtered) {
           </div>
         </div>
       </div>
-    </div>
+    </button>
 
-    <div class="nb-folder" data-tip="${kpi2Tip}">
+    <button type="button" data-kpi-action="performance" class="nb-folder nb-folder-clickable" data-tip="${kpi2Tip}">
       <div class="nb-folder-tab" style="background:#C8CF7A"></div>
-      <div class="nb-folder-body p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="nb-folder-body w-full p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
           <div class="nb-icon-box" style="background:#C8CF7A; color:#4E3626">${ICONS.bolt}</div>
           <div class="min-w-0 flex-1">
@@ -92,14 +92,17 @@ export function renderKPIs(filtered) {
           <div class="w-full h-2.5 rounded-full bg-[#F3ECE0] border-2 border-[#4E3626] overflow-hidden">
             <div class="h-full" style="width:${(s.wr * 100).toFixed(1)}%; background:${wrBarColor(s.wr)}"></div>
           </div>
-          <div class="text-xs font-extrabold">${tr('Taxa de Vitória', 'Win Rate')}</div>
+          <div class="flex items-center justify-between gap-1 text-xs font-extrabold">
+            <span>${tr('Taxa de Vitória', 'Win Rate')}</span>
+            <span class="opacity-60">→</span>
+          </div>
         </div>
       </div>
-    </div>
+    </button>
 
-    <div class="nb-folder" data-tip="${kpi3Tip}">
+    <button type="button" data-kpi-action="streaks" class="nb-folder nb-folder-clickable" data-tip="${kpi3Tip}">
       <div class="nb-folder-tab" style="background:#F1D27A"></div>
-      <div class="nb-folder-body p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="nb-folder-body w-full p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
           <div class="nb-icon-box" style="background:#F1D27A; color:#4E3626">${ICONS.flame}</div>
           <div class="min-w-0">
@@ -108,15 +111,15 @@ export function renderKPIs(filtered) {
           </div>
         </div>
         <div class="flex items-center justify-between gap-1 pt-1 border-t-2 border-[#F3ECE0]">
-          <span class="text-xs font-extrabold">${tr('Melhor Streak', 'Best Streak')}</span>
+          <span class="text-xs font-extrabold">${tr('Melhor Streak', 'Best Streak')} <span class="opacity-60">↓</span></span>
           <span class="px-1.5 py-0.2 rounded text-xs ${s.currentStreakType === 'win' ? 'badge-win' : s.currentStreakType === 'loss' ? 'badge-loss' : 'badge-draw'}">${esc(s.currentStreakLabel)}</span>
         </div>
       </div>
-    </div>
+    </button>
 
-    <div ${topDeck ? `data-jump-deck="${esc(topDeck.deck)}"` : ''} data-tip="${kpi4Tip}" class="nb-folder nb-folder-clickable">
+    <button type="button" ${topDeck ? `data-jump-deck="${esc(topDeck.deck)}"` : 'data-kpi-action="decks"'} data-tip="${kpi4Tip}" class="nb-folder nb-folder-clickable">
       <div class="nb-folder-tab" style="background:#D7653A"></div>
-      <div class="nb-folder-body p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="nb-folder-body w-full p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
           <div class="nb-icon-box" style="background:#D7653A; color:#F3ECE0">${ICONS.crown}</div>
           <div class="min-w-0 flex-1">
@@ -127,15 +130,16 @@ export function renderKPIs(filtered) {
             <div class="text-xl font-black tabular-nums leading-tight">${topDeck ? fmtPct(topDeck.wr) : '—'}</div>
           </div>
         </div>
-        <div class="pt-1 border-t-2 border-[#F3ECE0]">
-          <div class="text-xs font-extrabold leading-snug">${topDeck ? esc(deckDisplayName(topDeck.deck)) : '—'}</div>
+        <div class="flex items-center justify-between gap-1 pt-1 border-t-2 border-[#F3ECE0]">
+          <span class="text-xs font-extrabold leading-snug truncate">${topDeck ? esc(deckDisplayName(topDeck.deck)) : '—'}</span>
+          <span class="text-xs font-extrabold opacity-60 shrink-0">→</span>
         </div>
       </div>
-    </div>
+    </button>
 
-    <div ${topRival ? `data-jump-rival="${esc(topRival.player)}"` : ''} data-tip="${kpi5Tip}" class="nb-folder nb-folder-clickable col-span-2 lg:col-span-1">
+    <button type="button" ${topRival ? `data-jump-rival="${esc(topRival.player)}"` : 'data-kpi-action="opponents"'} data-tip="${kpi5Tip}" class="nb-folder nb-folder-clickable col-span-2 lg:col-span-1">
       <div class="nb-folder-tab" style="background:#E2A64B"></div>
-      <div class="nb-folder-body p-3.5 flex flex-col justify-between gap-2.5">
+      <div class="nb-folder-body w-full p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex items-start gap-2.5">
           <div class="nb-icon-box" style="background:#E2A64B; color:#4E3626">${ICONS.heart}</div>
           <div class="min-w-0 flex-1">
@@ -148,10 +152,10 @@ export function renderKPIs(filtered) {
         </div>
         <div class="flex items-center justify-between gap-1 pt-1 border-t-2 border-[#F3ECE0]">
           <span class="text-xs font-extrabold truncate">Rival: ${topRival ? esc(topRival.player) : '—'}</span>
-          <span class="text-xs font-bold text-muted tabular-nums">${topRival ? `${topRival.w}–${topRival.l}` : ''}</span>
+          <span class="text-xs font-bold text-muted tabular-nums shrink-0">${topRival ? `${topRival.w}–${topRival.l}` : ''}</span>
         </div>
       </div>
-    </div>
+    </button>
   `;
 }
 
@@ -424,7 +428,7 @@ export function renderOverview(filtered) {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div class="nb-card p-4 lg:col-span-2 space-y-3">
+      <div id="overview-recent-form" class="nb-card p-4 lg:col-span-2 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-black">${tr('Curva de Taxa de Vitória Acumulada &amp; Forma Recente', 'Cumulative Win Rate Curve &amp; Recent Form')}</h2>

@@ -27,6 +27,22 @@
   position: relative;
   transition: transform 0.12s ease;
 }
+button.nb-folder {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+}
+button.nb-folder:focus-visible .nb-folder-body {
+  outline: 3px solid var(--t-accent);
+  outline-offset: 2px;
+}
 .nb-folder-clickable {
   cursor: pointer;
 }

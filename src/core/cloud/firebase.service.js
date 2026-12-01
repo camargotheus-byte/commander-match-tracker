@@ -13,6 +13,7 @@ let fbApp = null;
 let fbAuth = null;
 let fbDb = null;
 let unsubSnapshot = null;
+let unsubFeedback = null;
 let pushTimer = null;
 let isApplyingRemote = false;
 let cloudSyncInitialized = false;
@@ -23,6 +24,10 @@ export const cloudState = {
   supportedEnv: typeof window !== 'undefined' && (window.location.protocol === 'https:' || window.location.protocol === 'http:'),
   ready: false,
   user: null, // { uid, displayName, email, photoURL }
+  isAdmin: false,
+  feedbackItems: [],
+  feedbackLoading: false,
+  feedbackError: '',
   status: isFirebaseConfigured() ? 'idle' : 'unconfigured', // 'unconfigured' | 'idle' | 'signing_in' | 'syncing' | 'synced' | 'offline' | 'error'
   lastSyncedAt: '',
   lastError: ''
@@ -206,6 +211,112 @@ async function hydrateAndSubscribeUser(user) {
   }
 }
 
+function clearAdminFeedbackState() {
+  if (unsubFeedback) {
+    try { unsubFeedback(); } catch (_) {}
+    unsubFeedback = null;
+  }
+  cloudState.isAdmin = false;
+  cloudState.feedbackItems = [];
+  cloudState.feedbackLoading = false;
+  cloudState.feedbackError = '';
+}
+
+async function checkAdminAndSubscribeFeedback(uid) {
+  clearAdminFeedbackState();
+  if (!uid || !fbDb) return;
+  try {
+    const { fsMod } = await loadFirebaseSdk();
+    const adminSnap = await fsMod.getDoc(fsMod.doc(fbDb, 'admins', uid));
+    if (!adminSnap.exists()) {
+      return;
+    }
+    cloudState.isAdmin = true;
+    cloudState.feedbackLoading = true;
+    cloudState.feedbackError = '';
+    notifyUi();
+
+    const q = fsMod.query(
+      fsMod.collection(fbDb, 'feedback'),
+      fsMod.orderBy('createdAt', 'desc'),
+      fsMod.limit(60)
+    );
+    unsubFeedback = fsMod.onSnapshot(
+      q,
+      snap => {
+        const items = [];
+        snap.forEach(docSnap => {
+          const d = docSnap.data() || {};
+          let createdAtIso = '';
+          if (d.createdAt && typeof d.createdAt.toDate === 'function') {
+            createdAtIso = d.createdAt.toDate().toISOString();
+          } else if (typeof d.createdAt === 'string') {
+            createdAtIso = d.createdAt;
+          }
+          items.push({
+            id: docSnap.id,
+            category: d.category || 'other',
+            message: d.message || '',
+            contact: d.contact || '',
+            includeContext: Boolean(d.includeContext),
+            appVersion: d.appVersion || '',
+            tab: d.tab || '',
+            format: d.format || '',
+            theme: d.theme || '',
+            lang: d.lang || 'pt',
+            viewport: d.viewport || '',
+            userAgent: d.userAgent || '',
+            uid: d.uid || null,
+            status: d.status === 'resolved' ? 'resolved' : 'open',
+            createdAtIso
+          });
+        });
+        cloudState.feedbackItems = items;
+        cloudState.feedbackLoading = false;
+        cloudState.feedbackError = '';
+        notifyUi();
+      },
+      err => {
+        cloudState.feedbackLoading = false;
+        cloudState.feedbackError = err && err.code ? String(err.code) : 'feedback_read_error';
+        notifyUi();
+      }
+    );
+  } catch (_) {
+    // Non-admin user or offline: silently stay non-admin
+    clearAdminFeedbackState();
+  }
+}
+
+export async function setFeedbackStatusInCloud(feedbackId, nextStatus) {
+  if (!cloudState.isAdmin || !fbDb || !feedbackId) return { ok: false, reason: 'unauthorized' };
+  const safeStatus = nextStatus === 'resolved' ? 'resolved' : 'open';
+  try {
+    const { fsMod } = await loadFirebaseSdk();
+    const docRef = fsMod.doc(fbDb, 'feedback', feedbackId);
+    await fsMod.updateDoc(docRef, {
+      status: safeStatus,
+      resolvedAt: safeStatus === 'resolved' ? fsMod.serverTimestamp() : null
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error('[Bilio Feedback] status update failed:', err);
+    return { ok: false, reason: err && err.code ? String(err.code) : 'update_failed' };
+  }
+}
+
+export async function deleteFeedbackInCloud(feedbackId) {
+  if (!cloudState.isAdmin || !fbDb || !feedbackId) return { ok: false, reason: 'unauthorized' };
+  try {
+    const { fsMod } = await loadFirebaseSdk();
+    await fsMod.deleteDoc(fsMod.doc(fbDb, 'feedback', feedbackId));
+    return { ok: true };
+  } catch (err) {
+    console.error('[Bilio Feedback] delete failed:', err);
+    return { ok: false, reason: err && err.code ? String(err.code) : 'delete_failed' };
+  }
+}
+
 export async function initCloudSync({ render, onDataChange } = {}) {
   if (render) uiCallbacks.render = render;
   if (onDataChange) uiCallbacks.onDataChange = onDataChange;
@@ -262,11 +373,13 @@ export async function initCloudSync({ render, onDataChange } = {}) {
         }
         notifyUi();
         await hydrateAndSubscribeUser(cloudState.user);
+        checkAdminAndSubscribeFeedback(cloudState.user.uid);
       } else {
         if (unsubSnapshot) {
           try { unsubSnapshot(); } catch (_) {}
           unsubSnapshot = null;
         }
+        clearAdminFeedbackState();
         cloudState.user = null;
         cloudState.status = 'idle';
         cloudState.lastError = '';
@@ -328,6 +441,7 @@ export async function signOutFromCloud() {
       try { unsubSnapshot(); } catch (_) {}
       unsubSnapshot = null;
     }
+    clearAdminFeedbackState();
     await authMod.signOut(fbAuth);
     cloudState.user = null;
     cloudState.status = 'idle';
@@ -337,5 +451,50 @@ export async function signOutFromCloud() {
     return { ok: true };
   } catch (_) {
     return { ok: false };
+  }
+}
+
+export async function submitFeedbackToCloud(payload) {
+  if (!isFirebaseConfigured()) return { ok: false, reason: 'unconfigured' };
+  if (!cloudState.supportedEnv) return { ok: false, reason: 'requires_https' };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, reason: 'offline' };
+  }
+  try {
+    const { appMod, authMod, fsMod } = await loadFirebaseSdk();
+    if (!fbApp) fbApp = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+    if (!fbAuth) fbAuth = authMod.getAuth(fbApp);
+    if (!fbDb) fbDb = fsMod.getFirestore(fbApp);
+
+    const currentUid = fbAuth && fbAuth.currentUser ? fbAuth.currentUser.uid : null;
+    const allowedCats = ['bug', 'suggestion', 'other'];
+    const category = allowedCats.includes(payload && payload.category) ? payload.category : 'other';
+    const message = String((payload && payload.message) || '').trim().slice(0, 1200);
+    if (message.length < 5) return { ok: false, reason: 'too_short' };
+
+    const includeContext = Boolean(payload && payload.includeContext);
+    const docData = {
+      category,
+      message,
+      contact: String((payload && payload.contact) || '').trim().slice(0, 100),
+      includeContext,
+      appVersion: String((payload && payload.appVersion) || '2.3.2').trim().slice(0, 24) || '2.3.2',
+      tab: includeContext ? String((payload && payload.tab) || '').trim().slice(0, 32) : '',
+      format: includeContext ? String((payload && payload.format) || '').trim().slice(0, 32) : '',
+      theme: includeContext ? String((payload && payload.theme) || '').trim().slice(0, 32) : '',
+      lang: (payload && payload.lang === 'en') ? 'en' : 'pt',
+      viewport: includeContext ? String((payload && payload.viewport) || '').trim().slice(0, 32) : '',
+      userAgent: includeContext ? String((payload && payload.userAgent) || '').trim().slice(0, 220) : '',
+      uid: currentUid,
+      createdAt: fsMod.serverTimestamp()
+    };
+
+    const colRef = fsMod.collection(fbDb, 'feedback');
+    const created = await fsMod.addDoc(colRef, docData);
+    return { ok: true, id: created.id };
+  } catch (err) {
+    console.error('[Bilio Feedback] submit failed:', err);
+    const code = err && err.code ? String(err.code) : 'submit_failed';
+    return { ok: false, reason: code };
   }
 }
