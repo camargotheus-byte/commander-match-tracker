@@ -35,23 +35,88 @@ import {
 let lcTimerIntervalId = null;
 let lcWakeLockSentinel = null;
 let lcOrientationLocked = false;
+let lcFullscreenRequested = false;
 let lcLastTabActive = false;
-let lcVisibilityBound = false;
+let lcAnchorAngle = null;
+let lcScreenListenersBound = false;
+
+function lcIsTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    ('ontouchstart' in window) ||
+    (navigator && navigator.maxTouchPoints > 0)
+  );
+}
+
+function lcGetScreenAngle() {
+  if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.angle === 'number') {
+    return ((screen.orientation.angle % 360) + 360) % 360;
+  }
+  if (typeof window !== 'undefined' && typeof window.orientation === 'number') {
+    return ((window.orientation % 360) + 360) % 360;
+  }
+  return 0;
+}
+
+function lcApplyCounterRotationDom() {
+  const root = document.getElementById('lc-fullscreen-root');
+  if (!root) return;
+  const deg = lcUiState.counterRotateDeg || 0;
+  root.classList.toggle('lc-counter-neg90', deg === -90);
+  root.classList.toggle('lc-counter-90', deg === 90);
+  root.classList.toggle('lc-counter-180', deg === 180);
+}
+
+function lcUpdateCounterRotation() {
+  const lc = getLifeCounterState();
+  if (!lcLastTabActive || !lc.lockRotation || lcAnchorAngle === null) {
+    lcUiState.counterRotateDeg = 0;
+    lcApplyCounterRotationDom();
+    return;
+  }
+  const cur = lcGetScreenAngle();
+  const delta = ((cur - lcAnchorAngle) % 360 + 360) % 360;
+  if (delta === 90) lcUiState.counterRotateDeg = -90;
+  else if (delta === 270) lcUiState.counterRotateDeg = 90;
+  else if (delta === 180) lcUiState.counterRotateDeg = 180;
+  else lcUiState.counterRotateDeg = 0;
+  lcApplyCounterRotationDom();
+}
 
 async function lcApplyOrientationLock(shouldLock) {
-  if (typeof screen === 'undefined' || !screen.orientation) return;
+  if (typeof document === 'undefined') return;
   try {
     if (shouldLock) {
-      if (!lcOrientationLocked && typeof screen.orientation.lock === 'function') {
-        await screen.orientation.lock('portrait-primary');
-        lcOrientationLocked = true;
+      // Layer 1 (Native Android/PWA): enter true fullscreen on touch devices first so Chrome permits screen.orientation.lock()
+      if (lcIsTouchDevice() && !document.fullscreenElement && document.documentElement && typeof document.documentElement.requestFullscreen === 'function') {
+        try {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+          lcFullscreenRequested = true;
+        } catch (_) {
+          // Safe fallback to Layer 2 inverse-angle counter-rotation
+        }
       }
-    } else if (lcOrientationLocked && typeof screen.orientation.unlock === 'function') {
-      screen.orientation.unlock();
-      lcOrientationLocked = false;
+      if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.lock === 'function') {
+        const curType = screen.orientation.type || 'portrait-primary';
+        const targetLock = curType.startsWith('landscape') ? curType : 'portrait-primary';
+        if (!lcOrientationLocked) {
+          await screen.orientation.lock(targetLock);
+          lcOrientationLocked = true;
+        }
+      }
+    } else {
+      if (lcOrientationLocked && typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.unlock === 'function') {
+        try { screen.orientation.unlock(); } catch (_) {}
+        lcOrientationLocked = false;
+      }
+      if (lcFullscreenRequested && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        lcFullscreenRequested = false;
+        try { await document.exitFullscreen(); } catch (_) {}
+      }
     }
   } catch (_) {
-    // Gracefully ignored on browsers without orientation-lock permission (e.g., iOS Safari / desktop)
+    // Gracefully fall back to Layer 2 dynamic inverse-angle counter-rotation
     lcOrientationLocked = false;
   }
 }
@@ -79,15 +144,33 @@ async function lcApplyWakeLock(shouldKeepAwake) {
 
 function lcSyncScreenLocks(isLifeTabActive) {
   const lc = getLifeCounterState();
-  lcLastTabActive = Boolean(isLifeTabActive);
-  lcApplyOrientationLock(Boolean(isLifeTabActive && lc.lockRotation));
-  lcApplyWakeLock(Boolean(isLifeTabActive && lc.keepScreenAwake));
+  const active = Boolean(isLifeTabActive);
+  const wantLock = Boolean(active && lc.lockRotation);
 
-  if (!lcVisibilityBound && typeof document !== 'undefined') {
-    lcVisibilityBound = true;
+  if (wantLock && lcAnchorAngle === null) {
+    lcAnchorAngle = lcGetScreenAngle();
+  } else if (!wantLock) {
+    lcAnchorAngle = null;
+    lcUiState.counterRotateDeg = 0;
+  }
+
+  lcLastTabActive = active;
+  lcUpdateCounterRotation();
+  lcApplyOrientationLock(wantLock);
+  lcApplyWakeLock(Boolean(active && lc.keepScreenAwake));
+
+  if (!lcScreenListenersBound && typeof window !== 'undefined') {
+    lcScreenListenersBound = true;
+    const onOrient = () => lcUpdateCounterRotation();
+    if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+      screen.orientation.addEventListener('change', onOrient);
+    }
+    window.addEventListener('orientationchange', onOrient);
+    window.addEventListener('resize', onOrient, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && lcLastTabActive) {
         const cur = getLifeCounterState();
+        lcUpdateCounterRotation();
         lcApplyOrientationLock(Boolean(cur.lockRotation));
         lcApplyWakeLock(Boolean(cur.keepScreenAwake));
       }

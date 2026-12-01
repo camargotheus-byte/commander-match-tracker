@@ -150,6 +150,7 @@ export const lcUiState = {
   pendingLossReason: '',
   victoryPromptDismissed: false,
   confirmReset: false,
+  counterRotateDeg: 0, // 0 | -90 | 90 | 180 — cancels OS auto-rotation when lockRotation is enabled
   lastToolResult: null, // { type, labelPt, labelEn, value, playerIdx? }
   deltas: {} // { [playerId]: { amount, timerId } }
 };

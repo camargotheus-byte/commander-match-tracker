@@ -800,9 +800,16 @@ export function renderLifeCounter() {
   const slots = lcGetSeatSlots(lc);
   const gridClass = lc.playerCount === 2 ? 'lc-grid-2' : (lc.playerCount === 3 ? 'lc-grid-3' : 'lc-grid-4');
   const soleWinner = getSoleSurvivor();
+  const counterCls = lc.lockRotation
+    ? (lcUiState.counterRotateDeg === -90
+      ? 'lc-counter-neg90'
+      : (lcUiState.counterRotateDeg === 90
+        ? 'lc-counter-90'
+        : (lcUiState.counterRotateDeg === 180 ? 'lc-counter-180' : '')))
+    : '';
 
   return `
-    <div id="lc-fullscreen-root" class="lc-fullscreen ${gridClass} ${lc.batterySaver ? 'lc-battery' : ''} ${lc.lockRotation ? 'lc-lock-portrait' : ''}">
+    <div id="lc-fullscreen-root" class="lc-fullscreen ${gridClass} ${lc.batterySaver ? 'lc-battery' : ''} ${counterCls}">
       ${slots.map(slot => lcRenderQuadrant(slot, lc)).join('')}
 
       <!-- Center Seam Floating Status Pills (Day/Night left of Hub, Game Timer / Report right of Hub — zero badge overlap!) -->

@@ -311,18 +311,35 @@ body[data-theme] .hover\:bg-\[\#F1D27A\]:hover { background-color: var(--t-accen
 .lc-fullscreen.lc-battery {
   background-color: #080808;
 }
-/* Mobile landscape fallback: keeps the tabletop locked in portrait orientation
-   even on browsers (such as iOS Safari) that ignore screen.orientation.lock() */
-@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
-  .lc-fullscreen.lc-lock-portrait {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    width: 100dvh;
-    height: 100vw;
-    transform: translate(-50%, -50%) rotate(-90deg);
-    transform-origin: center center;
-  }
+/* Dynamic inverse-rotation lock: freezes the tabletop physically in place on ANY
+   screen size (phones, Galaxy Z Fold, tablets, iOS Safari) even when OS Auto-Rotate
+   is enabled and the OS ignores screen.orientation.lock(). */
+.lc-fullscreen.lc-counter-neg90 {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: center center;
+}
+.lc-fullscreen.lc-counter-90 {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+.lc-fullscreen.lc-counter-180 {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100vw;
+  height: 100dvh;
+  transform: translate(-50%, -50%) rotate(180deg);
+  transform-origin: center center;
 }
 .lc-loss-backdrop {
   position: absolute;
