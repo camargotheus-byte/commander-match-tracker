@@ -87,6 +87,16 @@ python scripts/build-standalone.py dist/my-personal-tracker.html --seed path/to/
 
 ## Changelog
 
+### Version 2.5.0 (Bilio Recap — Spotify-Style Annual & All-Time MTG Stories)
+- **Interactive 7-Slide Bilio Recap (`src/features/recap/`):** Added a tactile **`Bilio Recap`** button in the Overview launching a full-screen Spotify-Wrapped-style Stories player with **Annual** (per year, e.g. `2026`) and **All-Time (`Geral`)** switchers:
+  - **Cover:** Total matches, record, win rate vs. fair `1/N` odds, unique decks & opponents.
+  - **Mana DNA:** Most played WUBRG + Colorless breakdown with minimalist mana icons and your signature guild/clan color identity.
+  - **Golden Month:** Highlight of the month with your most wins + 12-month visual bar chart.
+  - **MVP Deck:** Most played & deadliest decks featuring official Scryfall commander artwork.
+  - **Nemesis & Favorite Matchup:** Who gave you the hardest beating (*"Quem mais te deu taca"*), your best rival matchup, and your most feared enemy commander.
+  - **Player Archetype:** Automated persona badge + streaks & turn pace.
+  - **1080×1920 Shareable Stories Card (`recap.canvas.js`):** Client-side HTML5 Canvas poster generator exporting a Neo-Brutalist PNG ready for WhatsApp / Instagram Stories via native `navigator.share()` or direct download.
+
 ### Version 2.4.0 (Scryfall Commander Art Backgrounds & Auto-Fill Match Report)
 - **Scryfall Card Art Backgrounds (`src/shared/utils/scryfall.service.js`, `src/features/life-counter/`):** Search and assign any Magic: The Gathering Commander (plus optional Partner / Background with 50/50 split artwork!) directly inside each player's tabletop sheet via live Scryfall autocomplete & `art_crop` lookup — complete with high-contrast scrims for readability and automatic OLED Battery Saver bypass.
 - **1-Tap Bilio Deck Quick-Pick & Full Auto-Fill Report:** Pick any of your saved Bilio decks right from your seat in 1 tap (auto-resolving partner commanders and Scryfall artwork), and when the match ends, **Report Match in Bilio** automatically pre-fills **your deck**, **every opponent's commander**, **player names**, **turn count**, **seat order**, and **outcome**!

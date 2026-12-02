@@ -117,9 +117,15 @@ commander-match-tracker/
         │
         ├── life-counter/
         │   ├── life-counter.icons.js           # Handcrafted minimalist Bilio SVG icon library (30+ crisp geometric strokes + polyhedral dice SVGs, zero emojis)
-        │   ├── life-counter.service.js         # Full-screen tabletop engine (2/3/4P, 20/30/40 life, K.O. & loss prompt, last-survivor victory, turns, cmd damage, poison, dice/coin, emblems, timers, game log)
-        │   ├── life-counter.view.js            # Full-screen rotated tabletop quadrants (cqw/cqh), center Bilio Hub, Coin/Dice, Tokens/Emblems, Player Sheet & Loss/Victory modals
-        │   └── life-counter.handlers.js        # Delegated handlers, 1s timer lifecycle, Escape overlay close & exit-to-Bilio / finish-to-report callbacks
+        │   ├── life-counter.service.js         # Full-screen tabletop engine (2/3/4P, 20/30/40 life, custom seat, Scryfall commanders/art, K.O. & loss prompt, victory report)
+        │   ├── life-counter.view.js            # Full-screen rotated tabletop quadrants (cqw/cqh), Scryfall art layers, center Bilio Hub, Coin/Dice, Tokens/Emblems & Player Sheet
+        │   └── life-counter.handlers.js        # Delegated handlers, Scryfall live autocomplete, Fullscreen + orientation angle lock, Wake Lock & timer lifecycle
+        │
+        ├── recap/
+        │   ├── recap.service.js                # Annual & All-Time Bilio Recap analytics engine (WUBRG Mana DNA, Golden Month, MVP Deck, Nemesis/Target & Archetype)
+        │   ├── recap.view.js                   # 7-slide Spotify-style interactive Stories player with progress bar, scope switcher & minimalist SVG icons
+        │   ├── recap.canvas.js                 # Client-side HTML5 Canvas 1080×1920 Stories PNG generator & Web Share / download exporter
+        │   └── recap.handlers.js               # Stories navigation, keyboard arrows, Scryfall MVP art loader & share/download click handlers
         │
         └── report/
             ├── report.service.js               # Template text & Google Sheets TSV generators, paste-to-import parser & match submission

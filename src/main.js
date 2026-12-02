@@ -31,6 +31,8 @@ import {
   closeLifeCounterOverlays
 } from './features/life-counter/life-counter.handlers.js';
 import { handleReportClick, handleReportInput, handleReportChange } from './features/report/report.handlers.js';
+import { renderRecapModal } from './features/recap/recap.view.js';
+import { closeRecapModal, handleRecapClick, handleRecapKeydown } from './features/recap/recap.handlers.js';
 import { showToast } from './shared/components/toast.js';
 
 function scrollToSection(id) {
@@ -102,6 +104,7 @@ function render(preserveFocusId = null) {
   if (root) root.innerHTML = renderActiveTab(state.tab, filtered);
   renderDataHubModal();
   renderFeedbackModal();
+  renderRecapModal();
 
   normalizeNativeTitles(document);
   requestAnimationFrame(initTableScrollbars);
@@ -165,6 +168,7 @@ initTooltipSystem({
       renderDataHubModal();
     }
     closeFeedbackModal();
+    closeRecapModal();
     if (state.langMenuOpen || state.formatMenuOpen || state.themeMenuOpen || state.editingPlayerName) {
       state.langMenuOpen = false;
       state.formatMenuOpen = false;
@@ -178,6 +182,7 @@ initTooltipSystem({
 bindFilterInputs(render);
 
 document.addEventListener('click', e => {
+  if (handleRecapClick(e)) return;
   if (handleFeedbackClick(e)) return;
   if (handleDataHubClick(e, ctx)) return;
   if (handleHeaderClick(e, ctx)) return;
@@ -210,6 +215,7 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('keydown', e => {
+  if (handleRecapKeydown(e)) return;
   if (handleLifeCounterKeydown(e, ctx)) return;
   handleHeaderKeydown(e, ctx);
 });
