@@ -3,40 +3,40 @@ export const MANA_ORDER = ['W', 'U', 'B', 'R', 'G'];
 export const MANA_DEFS = {
   W: {
     code: 'W',
-    pt: 'Branco (Sol)',
-    en: 'White (Sun)',
+    pt: 'Branco',
+    en: 'White',
     bg: '#F8E8B4',
     fg: '#4E3626',
     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2"/><path d="M12 19.8V22"/><path d="m4.93 4.93 1.55 1.55"/><path d="m17.52 17.52 1.55 1.55"/><path d="M2 12h2.2"/><path d="M19.8 12H22"/><path d="m6.48 17.52-1.55 1.55"/><path d="m19.07 4.93-1.55 1.55"/></svg>'
   },
   U: {
     code: 'U',
-    pt: 'Azul (Gota)',
-    en: 'Blue (Droplet)',
+    pt: 'Azul',
+    en: 'Blue',
     bg: '#CBE0E6',
     fg: '#4E3626',
     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>'
   },
   B: {
     code: 'B',
-    pt: 'Preto (Caveira)',
-    en: 'Black (Skull)',
+    pt: 'Preto',
+    en: 'Black',
     bg: '#4E3626',
     fg: '#F3ECE0',
     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg>'
   },
   R: {
     code: 'R',
-    pt: 'Vermelho (Chama)',
-    en: 'Red (Flame)',
+    pt: 'Vermelho',
+    en: 'Red',
     bg: '#D7653A',
     fg: '#FCF8F0',
     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'
   },
   G: {
     code: 'G',
-    pt: 'Verde (Árvore)',
-    en: 'Green (Tree)',
+    pt: 'Verde',
+    en: 'Green',
     bg: '#C8CF7A',
     fg: '#4E3626',
     svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L6.5 10h3L5.5 17h13l-4-7h3L12 2z"/><line x1="12" y1="17" x2="12" y2="22"/></svg>'
@@ -45,8 +45,8 @@ export const MANA_DEFS = {
 
 export const COLORLESS_DEF = {
   code: 'C',
-  pt: 'Incolor (C)',
-  en: 'Colorless (C)',
+  pt: 'Incolor',
+  en: 'Colorless',
   bg: '#DCCBAE',
   fg: '#4E3626',
   svg: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 12 12 21 3 12 12 3"/></svg>'

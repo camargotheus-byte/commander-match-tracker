@@ -409,7 +409,7 @@ export function renderRecapModal() {
 
   host.classList.remove('hidden');
   host.innerHTML = `
-    <div id="recap-backdrop" class="fixed inset-0 z-[96] bg-[#1E140E]/88 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div id="recap-backdrop" class="rc-backdrop fixed inset-0 z-[96] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div class="w-full max-w-md min-h-[560px] max-h-[94dvh] flex flex-col gap-3" role="dialog" aria-modal="true" aria-label="Bilio Recap">
         <!-- Stories Progress Bars -->
         <div class="grid grid-cols-7 gap-1.5 px-0.5">
